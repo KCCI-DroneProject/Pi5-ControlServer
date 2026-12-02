@@ -1,0 +1,49 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(Pi5-ControlServer LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
+
+# 직접 작성하는 소스 폴더. 폴더 안의 .cpp는 자동 포함되므로 새 폴더를 만들 때만 추가한다.
+set(KDRONE_SOURCES
+    K-Drone/App/Src/*.cpp
+    K-Drone/Utils/Src/*.cpp
+)
+
+# 헤더 폴더.
+set(KDRONE_INCLUDE_DIRS
+    K-Drone/App/Inc
+    K-Drone/Utils/Inc
+)
+
+file(GLOB KDRONE_SOURCE_FILES CONFIGURE_DEPENDS ${KDRONE_SOURCES})
+
+find_package(Threads REQUIRED)
+
+add_executable(${PROJECT_NAME} ${KDRONE_SOURCE_FILES})
+
+target_include_directories(${PROJECT_NAME} PRIVATE ${KDRONE_INCLUDE_DIRS})
+
+target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
+
+# Release는 Pi5(Cortex-A76) 전용으로 최적화한다. 이 빌드는 다른 CPU에서 실행되지 않을 수 있다.
+target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Release>:-mcpu=cortex-a76>)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads)
+
+# 미리 컴파일할 표준 헤더(PCH). 프로젝트 헤더는 넣지 않는다.
+target_precompile_headers(${PROJECT_NAME} PRIVATE
+    <array>
+    <format>
+    <memory>
+    <mutex>
+    <string>
+    <vector>
+)

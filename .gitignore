@@ -1,0 +1,30 @@
+# CMake 빌드 산출물
+build/
+out/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+compile_commands.json
+
+# 컴파일 결과물
+*.o
+*.a
+*.so
+*.gch
+*.pch
+
+# 에디터·IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.cache/
+*.swp
+*~
+
+# OS
+.DS_Store
+
+# 로그
+*.log
