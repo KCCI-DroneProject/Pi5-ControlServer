@@ -21,7 +21,7 @@ private:
     void Update();
 
     // 빌드 테스트
-    static bool initialized = false;
+    inline static bool initialized = false;
     std::atomic<bool> running = false;
 };
 } // namespace KDrone
