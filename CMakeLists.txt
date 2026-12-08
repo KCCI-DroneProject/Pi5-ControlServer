@@ -13,6 +13,7 @@ endif()
 
 # 직접 작성하는 소스 폴더. 폴더 안의 .cpp는 자동 포함되므로 새 폴더를 만들 때만 추가한다.
 set(KDRONE_SOURCES
+    K-Drone/*.cpp
     K-Drone/App/Src/*.cpp
     K-Drone/Utils/Src/*.cpp
 )
