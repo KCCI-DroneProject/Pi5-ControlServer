@@ -12,6 +12,7 @@ pipeline {
     stages {
         stage('Build') {
             steps {
+                kdroneNotify 'Pi5-ControlServer', 'started'
                 dir('build') { deleteDir() }
                 writeFile file: 'build.log', text: ''
                 kdroneSh '''
