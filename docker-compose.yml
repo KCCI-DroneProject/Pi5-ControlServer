@@ -1,0 +1,20 @@
+services:
+  controlserver:
+    build: .
+    image: pi5-controlserver
+    container_name: pi5-controlserver
+    # 죽거나 Pi가 재부팅돼도 다시 뜬다. (make down으로 멈춘 경우는 제외)
+    restart: unless-stopped
+    # logs/ 소유자와 같아야 로그 파일을 쓸 수 있다. make로 실행하면 지금 사용자로 맞춰진다.
+    user: "${SERVER_UID:-1005}:${SERVER_GID:-1005}"
+    environment:
+      # 로그 시각을 한국 시간으로 맞춘다.
+      TZ: Asia/Seoul
+    volumes:
+      - ./logs:/app/logs
+    # 24시간 실행 시 SD 카드가 로그로 차지 않게 크기를 제한한다.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

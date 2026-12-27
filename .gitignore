@@ -28,4 +28,5 @@ compile_commands.json
 
 # 로그
 *.log
-logs/
+logs/*
+!logs/.gitkeep
