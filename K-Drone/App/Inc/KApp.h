@@ -11,6 +11,8 @@ public:
     ~KApp();
     KApp(const KApp&) = delete;
     KApp& operator=(const KApp&) = delete;
+    KApp(KApp&&) = delete;
+    KApp& operator=(KApp&&) = delete;
 
     [[nodiscard]] bool Init();
     void Deinit();

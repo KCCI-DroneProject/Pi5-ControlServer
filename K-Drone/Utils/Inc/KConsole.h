@@ -9,6 +9,8 @@ public:
     KConsole() = default;
     KConsole(const KConsole &) = delete;
     KConsole &operator=(const KConsole &) = delete;
+    KConsole(KConsole &&) = delete;
+    KConsole &operator=(KConsole &&) = delete;
 
     void Start();
     void Stop();

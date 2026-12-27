@@ -20,6 +20,8 @@ public:
     ~KLogger();
     KLogger(const KLogger &) = delete;
     KLogger &operator=(const KLogger &) = delete;
+    KLogger(KLogger &&) = delete;
+    KLogger &operator=(KLogger &&) = delete;
 };
 
 KLogger::KLogger()

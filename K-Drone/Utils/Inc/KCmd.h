@@ -10,6 +10,8 @@ struct KCmdItem final
     KCmdItem(const char *group, const char *desc);
     KCmdItem(const KCmdItem &) = delete;
     KCmdItem &operator=(const KCmdItem &) = delete;
+    KCmdItem(KCmdItem &&) = delete;
+    KCmdItem &operator=(KCmdItem &&) = delete;
 
     const char *group;
     const char *name;
