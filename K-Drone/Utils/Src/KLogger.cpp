@@ -5,7 +5,10 @@
 #include <spdlog/async.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
+#include <spdlog/spdlog.h>
 
+#include <cstdarg>
+#include <cstdio>
 #include <memory>
 #include <string>
 #include <vector>
@@ -51,17 +54,49 @@ KLogger::KLogger()
 
     if (!fileError.empty())
     {
-        KLOG_WARN("로그 파일을 열지 못해 콘솔에만 남깁니다: {}", fileError);
+        KLOG_WARN("로그 파일을 열지 못해 콘솔에만 남깁니다: %s", fileError.c_str());
     }
 }
 
 KLogger::~KLogger()
 {
-    // 큐에 남은 로그를 모두 쓰고 로그 스레드를 끝낸다.
     spdlog::shutdown();
 }
 
-// main 전에 만들어지고 main이 끝난 뒤 정리된다. 그 전후에 실행되는 다른 전역 객체의 생성자·소멸자에서는 KLOG_*를 쓰지 않는다.
+// main 전에 만들어지고 main이 끝난 뒤 정리된다. 정리된 뒤에 다른 전역 객체의 소멸자가 남기는 로그는 버려진다.
 const KLogger logger;
 } // namespace
+
+void WriteLog(const spdlog::level::level_enum level, const char *file, const int line, const char *function,
+              const char *format, ...)
+{
+    spdlog::logger *const target = spdlog::default_logger_raw();
+    // 꺼진 레벨은 문자열을 만들지 않고 바로 끝낸다.
+    if (target == nullptr || !target->should_log(level))
+    {
+        return;
+    }
+
+    std::va_list args;
+    va_start(args, format);
+    std::va_list lengthArgs;
+    va_copy(lengthArgs, args);
+    const int length = std::vsnprintf(nullptr, 0, format, lengthArgs);
+    va_end(lengthArgs);
+
+    std::string message;
+    if (length >= 0)
+    {
+        message.resize(static_cast<std::size_t>(length));
+        std::vsnprintf(message.data(), message.size() + 1, format, args);
+    }
+    else
+    {
+        // 서식을 처리하지 못해도 로그 자체는 잃지 않게 원문을 남긴다.
+        message = format;
+    }
+    va_end(args);
+
+    target->log(spdlog::source_loc{file, line, function}, level, spdlog::string_view_t(message));
+}
 } // namespace KDrone
