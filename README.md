@@ -11,12 +11,26 @@ Raspberry Pi 5에서 동작하는 K-Drone 관제 서버. (C++20)
 | `make restart` | 재시작 |
 | `make down` | 중지 |
 | `make logs` / `make status` | 로그 / 상태 보기 |
+| `make console` | 실행 중인 서버에 명령 입력. Ctrl+C로 나와도 서버는 계속 돈다 |
 | `make build` | Docker 없이 로컬에서 Debug 빌드 |
 | `make run` | Docker 없이 로컬에서 Debug 빌드하고 실행 |
 
 로컬에서 빌드하려면 `sudo apt install cmake g++ ninja-build libspdlog-dev`가 필요하다.
 
 Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 다시 로그인한다.
+
+## 서버 명령
+
+`make console`이나 `make run`으로 연 창에 입력한다.
+
+| 명령 | 설명 |
+| --- | --- |
+| `help` | 명령 그룹 목록. 그룹 이름(`sys`)만 치면 그 그룹의 명령을 보여준다 |
+| `sys status` | 서버 상태 보기 |
+| `sys log on` / `sys log off` | 화면 로그 켜기 / 끄기. 꺼도 경고는 나오고 파일에는 전부 남는다 |
+| `sys quit` | 서버 종료. Docker에서는 자동으로 다시 뜨므로 완전히 끄려면 `make down`을 쓴다 |
+
+명령은 `K-Drone/Command/Src/`에 `K_COMMAND`로 정의하면 자동으로 등록된다. (ESP32-Firmware와 같은 형식)
 
 ## 로그
 

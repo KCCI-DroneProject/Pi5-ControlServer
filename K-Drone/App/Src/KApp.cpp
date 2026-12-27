@@ -21,6 +21,8 @@ bool KApp::Init()
 
     // TODO: 통신·하드웨어 등 모듈 초기화. 실패 시 false를 반환한다.
 
+    console.Start();
+
     initialized = true;
     return true;
 }
@@ -32,6 +34,7 @@ void KApp::Deinit()
         return;
     }
 
+    console.Stop();
 
     initialized = false;
 }

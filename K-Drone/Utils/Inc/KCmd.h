@@ -1,0 +1,51 @@
+#pragma once
+
+namespace KDrone
+{
+struct KCmdItem final
+{
+    using KHandler = bool (*)(std::string_view args);
+
+    KCmdItem(const char *group, const char *name, const char *usage, const char *desc, const KHandler handler);
+    KCmdItem(const char *group, const char *desc);
+    KCmdItem(const KCmdItem &) = delete;
+    KCmdItem &operator=(const KCmdItem &) = delete;
+
+    const char *group;
+    const char *name;
+    const char *usage; // 인자 형식, 인자가 없으면 ""
+    const char *desc;
+    KHandler handler;         // 그룹 소개면 nullptr
+    KCmdItem *next = nullptr; // 다음 명령, 마지막이면 nullptr
+};
+
+class KCmd final
+{
+public:
+    KCmd() = delete;
+
+    static void Register(KCmdItem &item);
+
+    [[nodiscard]] static std::string Execute(std::string_view line);
+
+    // 명령 본문에서 답을 쓴다. 여러 번 부르면 이어 붙는다.
+    [[gnu::format(printf, 1, 2)]] static void Printf(const char *format, ...);
+    // args에서 단어 하나를 떼어낸다. 남은 단어가 없으면 빈 문자열
+    [[nodiscard]] static std::string_view NextWord(std::string_view &args);
+
+private:
+    static void PrintItem(const char *prefix, const KCmdItem &item);
+
+    static inline KCmdItem *first = nullptr;
+    static inline KCmdItem *tail = nullptr;
+    // 스레드마다 따로 모아 동시에 실행해도 답이 섞이지 않는다.
+    static inline thread_local std::string output;
+};
+} // namespace KDrone
+
+// 명령을 정의하면서 등록까지 한다. 바로 뒤에 { 본문 }을 쓴다. 입력 형식은 "<Group> <Name> <Usage>"다.
+// 본문의 args는 명령 이름 뒤의 나머지 문자열이다. 인자가 잘못되면 false를 반환한다. 그러면 사용법이 출력된다.
+#define K_COMMAND(Group, Name, Usage, Desc)                                                                            \
+    static bool Cmd_##Group##_##Name(std::string_view args);                                                           \
+    static KDrone::KCmdItem Item_##Group##_##Name(#Group, #Name, Usage, Desc, Cmd_##Group##_##Name);                   \
+    static bool Cmd_##Group##_##Name([[maybe_unused]] std::string_view args)

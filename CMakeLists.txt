@@ -15,6 +15,7 @@ endif()
 set(KDRONE_SOURCES
     K-Drone/*.cpp
     K-Drone/App/Src/*.cpp
+    K-Drone/Command/Src/*.cpp
     K-Drone/Utils/Src/*.cpp
 )
 
@@ -42,17 +43,26 @@ target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Release>:-mcpu=cortex-
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads spdlog::spdlog)
 
-# 미리 컴파일할 표준 헤더(PCH). 프로젝트 헤더는 넣지 않는다.
+# 미리 컴파일할 표준·시스템 헤더(PCH). 소스와 헤더에는 따로 include하지 않는다. 프로젝트 헤더는 넣지 않는다.
 target_precompile_headers(${PROJECT_NAME} PRIVATE
+    <algorithm>
     <array>
+    <atomic>
+    <cctype>
+    <cerrno>
     <chrono>
     <cstdarg>
+    <cstddef>
     <cstdio>
     <filesystem>
     <format>
     <memory>
     <mutex>
+    <poll.h>
+    <stop_token>
     <string>
+    <string_view>
     <thread>
+    <unistd.h>
     <vector>
 )

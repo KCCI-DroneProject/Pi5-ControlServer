@@ -1,6 +1,6 @@
 #pragma once
 
-#include <atomic>
+#include "KConsole.h"
 
 namespace KDrone
 {
@@ -15,12 +15,15 @@ public:
     [[nodiscard]] bool Init();
     void Deinit();
     void Run();
-    void Stop();
+
+    static void Stop();
 
 private:
     void Update();
 
     inline static bool initialized = false;
-    std::atomic<bool> stopRequested = false;
+    inline static std::atomic<bool> stopRequested = false;
+
+    KConsole console;
 };
 } // namespace KDrone
