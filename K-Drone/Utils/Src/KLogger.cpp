@@ -12,6 +12,18 @@
 
 namespace KDrone
 {
+namespace
+{
+// 쓰는 쪽은 KLOG_* 매크로만 알면 되고 로거가 두 개 생기면 안 되므로, 헤더에 드러내지 않고 이 파일 안에만 둔다.
+class KLogger final
+{
+public:
+    KLogger();
+    ~KLogger();
+    KLogger(const KLogger &) = delete;
+    KLogger &operator=(const KLogger &) = delete;
+};
+
 KLogger::KLogger()
 {
     std::vector<spdlog::sink_ptr> sinks{std::make_shared<spdlog::sinks::stdout_color_sink_mt>()};
@@ -48,4 +60,8 @@ KLogger::~KLogger()
     // 큐에 남은 로그를 모두 쓰고 로그 스레드를 끝낸다.
     spdlog::shutdown();
 }
+
+// main 전에 만들어지고 main이 끝난 뒤 정리된다. 그 전후에 실행되는 다른 전역 객체의 생성자·소멸자에서는 KLOG_*를 쓰지 않는다.
+const KLogger logger;
+} // namespace
 } // namespace KDrone
