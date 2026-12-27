@@ -7,12 +7,6 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
 
-#include <cstdarg>
-#include <cstdio>
-#include <memory>
-#include <string>
-#include <vector>
-
 namespace KDrone
 {
 namespace

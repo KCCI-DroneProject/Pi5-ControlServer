@@ -1,8 +1,5 @@
 #include "KApp.h"
 
-#include <chrono>
-#include <thread>
-
 namespace KDrone
 {
 namespace

@@ -45,9 +45,13 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads spdlog::spdlog)
 # 미리 컴파일할 표준 헤더(PCH). 프로젝트 헤더는 넣지 않는다.
 target_precompile_headers(${PROJECT_NAME} PRIVATE
     <array>
+    <chrono>
+    <cstdarg>
+    <cstdio>
     <format>
     <memory>
     <mutex>
     <string>
+    <thread>
     <vector>
 )
