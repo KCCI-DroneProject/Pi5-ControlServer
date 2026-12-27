@@ -15,7 +15,7 @@ endif()
 set(KDRONE_SOURCES
     K-Drone/*.cpp
     K-Drone/App/Src/*.cpp
-    K-Drone/Command/Src/*.cpp
+    K-Drone/Commands/Src/*.cpp
     K-Drone/Net/Src/*.cpp
     K-Drone/Utils/Src/*.cpp
 )

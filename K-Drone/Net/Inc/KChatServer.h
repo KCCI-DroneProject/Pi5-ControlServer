@@ -8,7 +8,7 @@ namespace KDrone
 class KChatServer final
 {
 public:
-    // 명령(Command)에서도 같은 서버를 쓴다.
+    // 명령(Commands)에서도 같은 서버를 쓴다.
     [[nodiscard]] static KChatServer &GetInstance();
     KChatServer(const KChatServer &) = delete;
     KChatServer &operator=(const KChatServer &) = delete;
