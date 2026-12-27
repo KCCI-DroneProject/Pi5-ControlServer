@@ -24,5 +24,4 @@ COPY --from=build /src/build/Pi5-ControlServer .
 # root가 아닌 사용자로 실행한다. (compose에서는 logs/ 소유자로 바꾼다)
 USER nobody
 
-# exec 형식: 서버가 PID 1이 되어 docker stop의 SIGTERM을 직접 받고 정상 종료한다.
 CMD ["./Pi5-ControlServer"]
