@@ -12,13 +12,20 @@
 
 namespace KDrone
 {
-// 소멸한 뒤에는 KLOG_*를 쓸 수 없으므로 main에서 가장 먼저 만든다.
+// 프로그램 전체에 하나만 있고, main 전에 만들어져 main이 끝난 뒤 남은 로그를 쓰고 정리된다.
+// 정리된 뒤에는 KLOG_*를 쓸 수 없으므로 다른 전역 객체의 소멸자에서는 로그를 남기지 않는다.
 class KLogger final
 {
 public:
-    KLogger();
-    ~KLogger();
     KLogger(const KLogger &) = delete;
     KLogger &operator=(const KLogger &) = delete;
+
+private:
+    KLogger();
+    ~KLogger();
+
+    static const KLogger logger;
 };
+
+inline const KLogger KLogger::logger;
 } // namespace KDrone
