@@ -7,8 +7,9 @@ RUN apt-get update \
 WORKDIR /src
 COPY CMakeLists.txt .
 COPY K-Drone/ K-Drone/
+COPY ClientTest/ ClientTest/
 RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    && cmake --build build
+    && cmake --build build --target Pi5-ControlServer
 
 # 실행 이미지에는 컴파일러 없이 실행 파일과 필요한 라이브러리만 넣는다.
 FROM debian:trixie-slim

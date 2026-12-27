@@ -17,6 +17,9 @@ services:
       TZ: Asia/Seoul
     volumes:
       - ./logs:/app/logs
+    ports:
+      # KDefine.h의 CHAT_PORT와 같아야 한다.
+      - "9000:9000"
     # 24시간 실행 시 SD 카드가 로그로 차지 않게 크기를 제한한다.
     logging:
       driver: json-file

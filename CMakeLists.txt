@@ -16,12 +16,14 @@ set(KDRONE_SOURCES
     K-Drone/*.cpp
     K-Drone/App/Src/*.cpp
     K-Drone/Command/Src/*.cpp
+    K-Drone/Net/Src/*.cpp
     K-Drone/Utils/Src/*.cpp
 )
 
 # 헤더 폴더.
 set(KDRONE_INCLUDE_DIRS
     K-Drone/App/Inc
+    K-Drone/Net/Inc
     K-Drone/System/Inc
     K-Drone/Utils/Inc
 )
@@ -46,6 +48,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads spdlog::spdlog)
 # 미리 컴파일할 표준·시스템 헤더(PCH). 소스와 헤더에는 따로 include하지 않는다. 프로젝트 헤더는 넣지 않는다.
 target_precompile_headers(${PROJECT_NAME} PRIVATE
     <algorithm>
+    <arpa/inet.h>
     <array>
     <atomic>
     <cctype>
@@ -53,16 +56,25 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
     <chrono>
     <cstdarg>
     <cstddef>
+    <cstdint>
     <cstdio>
+    <cstring>
     <filesystem>
     <format>
     <memory>
     <mutex>
+    <netinet/in.h>
+    <netinet/tcp.h>
     <poll.h>
+    <span>
     <stop_token>
     <string>
     <string_view>
+    <sys/socket.h>
     <thread>
     <unistd.h>
+    <utility>
     <vector>
 )
+
+add_subdirectory(ClientTest)

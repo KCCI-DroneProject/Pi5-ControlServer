@@ -13,6 +13,7 @@ Raspberry Pi 5에서 동작하는 K-Drone 관제 서버. (C++20)
 | `make logs` / `make status` | 로그 / 상태 보기 |
 | `make console` | 실행 중인 서버에 명령 입력. Ctrl+C로 나와도 서버는 계속 돈다 |
 | `make build` | Docker 없이 로컬에서 Debug 빌드 |
+| `make client` | 테스트 클라이언트로 채팅 서버에 접속. 다른 기기의 서버는 `make client HOST=<주소>` |
 | `make run` | Docker 없이 로컬에서 Debug 빌드하고 실행 |
 
 로컬에서 빌드하려면 `sudo apt install cmake g++ ninja-build libspdlog-dev`가 필요하다.
@@ -29,9 +30,15 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 | `sys version` | 서버 버전 보기 |
 | `sys status` | 서버 상태 보기 |
 | `sys log on` / `sys log off` | 화면 로그 켜기 / 끄기. 꺼도 경고는 나오고 파일에는 전부 남는다 |
+| `chat send <message>` | 접속한 클라이언트에게 메시지 보내기 |
+| `chat status` | 접속한 클라이언트 보기 |
 | `sys quit` | 서버 종료. Docker에서는 자동으로 다시 뜨므로 완전히 끄려면 `make down`을 쓴다 |
 
 명령은 `K-Drone/Command/Src/`에 `K_COMMAND`로 정의하면 자동으로 등록된다. (ESP32-Firmware와 같은 형식)
+
+## 채팅
+
+TCP 9000 포트에서 클라이언트 하나와 대화한다. 한 줄(`\n`)이 메시지 하나다. 받은 메시지는 로그에 `클라이언트: ...`로 나온다.
 
 ## 로그
 

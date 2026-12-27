@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build run up update down restart logs status console
+.PHONY: help build run up update down restart logs status console client
 
 # 컨테이너가 logs/에 쓸 수 있게 지금 사용자로 실행한다. (docker-compose.yml의 user)
 # sudo make로 실행해도 root가 아니라 sudo를 부른 사용자로 맞춘다.
@@ -39,3 +39,7 @@ status: ## Docker 상태 보기
 # 기본 설정이면 Ctrl+C가 서버까지 끄므로, 서버는 두고 콘솔만 빠져나오게 바꾼다.
 console: ## Docker 서버에 명령 입력 (help로 목록, Ctrl+C로 나오기)
 	docker attach --detach-keys=ctrl-c pi5-controlserver
+
+HOST ?= 127.0.0.1
+client: build ## 테스트 클라이언트로 채팅 서버에 접속 (다른 기기는 HOST=<주소>)
+	./build/ClientTest/ClientTest $(HOST)
