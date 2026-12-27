@@ -1,5 +1,6 @@
 #include "KApp.h"
 #include "KCmd.h"
+#include "KDefine.h"
 
 #include <spdlog/sinks/sink.h>
 #include <spdlog/spdlog.h>
@@ -9,7 +10,13 @@ namespace KDrone
 // 전역이라 서버가 켜질 때 정해진다.
 static const std::chrono::steady_clock::time_point startTime = std::chrono::steady_clock::now();
 
-static KCmdItem sysGroup("sys", "서버 상태, 화면 로그, 종료");
+static KCmdItem sysGroup("sys", "버전, 서버 상태, 화면 로그, 종료");
+
+K_COMMAND(sys, version, "", "서버 버전 보기")
+{
+    KCmd::Printf("%s\n  Pi5 Control Server v%s\n", K_BANNER, K_SERVER_VERSION);
+    return true;
+}
 
 K_COMMAND(sys, status, "", "서버 상태 보기")
 {

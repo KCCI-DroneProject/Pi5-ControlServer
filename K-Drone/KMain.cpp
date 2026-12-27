@@ -1,9 +1,10 @@
 #include "KApp.h"
+#include "KDefine.h"
 #include "KLogger.h"
 
 int main()
 {
-    KLOG_INFO("서버를 시작합니다.");
+    KLOG_INFO("%s\n  Pi5 Control Server v%s", KDrone::K_BANNER, KDrone::K_SERVER_VERSION);
 
     KDrone::KApp app;
     if (!app.Init())

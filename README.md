@@ -26,6 +26,7 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 | 명령 | 설명 |
 | --- | --- |
 | `help` | 명령 그룹 목록. 그룹 이름(`sys`)만 치면 그 그룹의 명령을 보여준다 |
+| `sys version` | 서버 버전 보기 |
 | `sys status` | 서버 상태 보기 |
 | `sys log on` / `sys log off` | 화면 로그 켜기 / 끄기. 꺼도 경고는 나오고 파일에는 전부 남는다 |
 | `sys quit` | 서버 종료. Docker에서는 자동으로 다시 뜨므로 완전히 끄려면 `make down`을 쓴다 |
