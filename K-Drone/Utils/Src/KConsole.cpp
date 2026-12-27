@@ -43,14 +43,13 @@ void KConsole::Run(const std::stop_token stopToken)
         {
             continue;
         }
-        // 터미널에서 Ctrl+D를 눌러도 콘솔이 꺼지지 않게 한다.
+
         if (size == 0 && isTerminal && (input.revents & POLLHUP) == 0)
         {
             continue;
         }
         if (size <= 0)
         {
-            // Docker나 systemd처럼 키보드가 없는 환경에서는 콘솔만 끄고 서버는 계속 돈다.
             KLOG_INFO("키보드 입력이 없어 콘솔을 끕니다.");
             return;
         }
