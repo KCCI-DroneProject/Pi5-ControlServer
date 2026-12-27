@@ -12,7 +12,7 @@
 | `build/` | CMake 빌드 산출물 | 커밋하지 않는다 |
 
 - `K-Drone/` 폴더는 `CMakeLists.txt`의 `KDRONE_SOURCES`(소스, `폴더/*.cpp` 형태), `KDRONE_INCLUDE_DIRS`(헤더) 목록에 등록한다. 등록된 소스 폴더 안의 `.cpp`는 자동 포함되므로 파일 추가 때는 CMake를 수정하지 않고, 새 폴더를 만들 때만 목록에 추가한다.
-- 미리 컴파일할 표준 헤더(PCH)는 `CMakeLists.txt`의 `target_precompile_headers`에 추가한다. 프로젝트 헤더는 넣지 않는다.
+- 표준·시스템 헤더(`<string>`, `<poll.h>` 등)는 `CMakeLists.txt`의 `target_precompile_headers`(PCH)에만 추가하고, `.h`와 `.cpp`에는 include하지 않는다. 프로젝트 헤더와 외부 라이브러리(spdlog 등) 헤더는 PCH에 넣지 않고 직접 include한다.
 
 ## 코딩 컨벤션
 C++20까지 사용한다. "내가 알던 C++이 아닌데" 싶으면 모던 C++을 쓰면 된다.
@@ -41,7 +41,7 @@ C++20까지 사용한다. "내가 알던 C++이 아닌데" 싶으면 모던 C++�
 ### 하면 좋은 것
 - 값이 변하지 않는 변수와 매개변수, 멤버를 바꾸지 않는 멤버 함수에는 `const`를 붙인다.
 - 컴파일 타임에 정해지는 값과 함수는 `constexpr`로 만든다.
-- 헤더에는 그 헤더가 직접 쓰는 헤더만 include하고, 가능하면 필요한 헤더는 소스 파일에서 include한다. 포인터·참조만 쓰면 전방 선언을 활용한다. (상호 참조 방지)
+- 헤더에는 그 헤더가 직접 쓰는 프로젝트·외부 라이브러리 헤더만 include하고, 가능하면 필요한 헤더는 소스 파일에서 include한다. 포인터·참조만 쓰면 전방 선언을 활용한다. (상호 참조 방지)
 - 상속 관계의 부모 클래스에는 `virtual` 소멸자를 붙인다. 상속하지 않을 클래스는 `final`을 붙인다. 재정의 함수에는 `override`를 붙인다.
 - 복사 생성자·복사 대입이 필요 없으면 `= delete`로 삭제한다.
 - 상황에 맞는 애트리뷰트를 쓴다. (`[[nodiscard]]`, `[[maybe_unused]]`, `[[fallthrough]]`, `[[likely]]` 등)
@@ -84,10 +84,6 @@ private:
 ```cpp
 // KPoint.cpp
 #include "KPoint.h"
-
-#include <format>
-#include <iostream>
-#include <mutex>
 
 namespace KDrone
 {
