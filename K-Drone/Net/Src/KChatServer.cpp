@@ -11,12 +11,6 @@ constexpr std::chrono::milliseconds POLL_TIMEOUT{200};
 constexpr std::size_t MAX_MESSAGE_BYTES = 1024;
 } // namespace
 
-KChatServer &KChatServer::GetInstance()
-{
-    static KChatServer instance;
-    return instance;
-}
-
 bool KChatServer::Start(const std::uint16_t port)
 {
     server = KSocket::Listen(port);

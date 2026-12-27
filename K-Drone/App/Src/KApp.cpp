@@ -1,7 +1,6 @@
 #include "KApp.h"
 
-#include "KChatServer.h"
-#include "KDefine.h"
+#include "KNetworkManager.h"
 
 namespace KDrone
 {
@@ -23,7 +22,7 @@ bool KApp::Init()
     }
 
     // TODO: 통신·하드웨어 등 모듈 초기화. 실패 시 false를 반환한다.
-    if (!KChatServer::GetInstance().Start(CHAT_PORT))
+    if (!KNetworkManager::GetInstance().Init())
     {
         return false;
     }
@@ -42,7 +41,7 @@ void KApp::Deinit()
     }
 
     console.Stop();
-    KChatServer::GetInstance().Stop();
+    KNetworkManager::GetInstance().Deinit();
 
     initialized = false;
 }

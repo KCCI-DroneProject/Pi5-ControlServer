@@ -16,6 +16,7 @@ set(KDRONE_SOURCES
     K-Drone/*.cpp
     K-Drone/App/Src/*.cpp
     K-Drone/Commands/Src/*.cpp
+    K-Drone/Managers/Src/*.cpp
     K-Drone/Net/Src/*.cpp
     K-Drone/Utils/Src/*.cpp
 )
@@ -23,6 +24,7 @@ set(KDRONE_SOURCES
 # 헤더 폴더.
 set(KDRONE_INCLUDE_DIRS
     K-Drone/App/Inc
+    K-Drone/Managers/Inc
     K-Drone/Net/Inc
     K-Drone/System/Inc
     K-Drone/Utils/Inc
