@@ -46,6 +46,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads spdlog::spdlog)
 target_precompile_headers(${PROJECT_NAME} PRIVATE
     <array>
     <chrono>
+    <csignal>
     <cstdarg>
     <cstdio>
     <filesystem>

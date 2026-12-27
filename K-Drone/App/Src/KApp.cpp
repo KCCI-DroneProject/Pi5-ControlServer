@@ -43,9 +43,8 @@ void KApp::Run()
         return;
     }
 
-    running = true;
     std::chrono::steady_clock::time_point nextUpdate = std::chrono::steady_clock::now();
-    while (running)
+    while (!stopRequested)
     {
         Update();
 
@@ -57,7 +56,7 @@ void KApp::Run()
 
 void KApp::Stop()
 {
-    running = false;
+    stopRequested = true;
 }
 
 void KApp::Update()

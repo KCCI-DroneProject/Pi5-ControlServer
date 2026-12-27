@@ -21,6 +21,6 @@ private:
     void Update();
 
     inline static bool initialized = false;
-    std::atomic<bool> running = false;
+    std::atomic<bool> stopRequested = false;
 };
 } // namespace KDrone
