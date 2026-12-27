@@ -14,8 +14,11 @@ constexpr bool K_DEBUG = false;
 constexpr bool K_DEBUG = true;
 #endif
 
-/* Log */
+/* Path */
+// 실행 파일이 있는 폴더 기준 상대 경로. 실제 경로는 KPath로 얻는다.
 constexpr const char *LOG_FILE_PATH = "logs/KDrone.log";
+
+/* Log */
 constexpr std::size_t LOG_MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 // 현재 파일 외에 보관하는 지난 파일 수. 현재 파일까지 모두 3개다.

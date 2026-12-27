@@ -48,6 +48,7 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
     <chrono>
     <cstdarg>
     <cstdio>
+    <filesystem>
     <format>
     <memory>
     <mutex>

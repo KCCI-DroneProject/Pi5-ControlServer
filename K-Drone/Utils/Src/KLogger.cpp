@@ -1,6 +1,7 @@
 #include "KLogger.h"
 
 #include "KDefine.h"
+#include "KPath.h"
 
 #include <spdlog/async.h>
 #include <spdlog/sinks/rotating_file_sink.h>
@@ -27,8 +28,8 @@ KLogger::KLogger()
     std::string fileError;
     try
     {
-        sinks.push_back(std::make_shared<spdlog::sinks::rotating_file_sink_mt>(LOG_FILE_PATH, LOG_MAX_FILE_BYTES,
-                                                                               LOG_ROTATED_FILE_COUNT));
+        sinks.push_back(std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
+            KPath::GetLogPath().string(), LOG_MAX_FILE_BYTES, LOG_ROTATED_FILE_COUNT));
     }
     catch (const spdlog::spdlog_ex &error)
     {
