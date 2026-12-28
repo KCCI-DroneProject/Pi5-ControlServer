@@ -1,6 +1,7 @@
 #include "KChatServer.h"
 
 #include "KLogger.h"
+#include "KSession.h"
 
 namespace KDrone
 {

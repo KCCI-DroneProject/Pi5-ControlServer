@@ -1,9 +1,10 @@
 #pragma once
 
-#include "KSession.h"
-
 namespace KDrone
 {
+class KSession;
+class KSocket;
+
 // 클라이언트 하나와 한 줄씩 주고받는 TCP 채팅 서버. 받은 메시지는 로그로 보여준다.
 class KChatServer final
 {
