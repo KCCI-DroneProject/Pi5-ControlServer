@@ -27,16 +27,6 @@ bool KSession::Send(const std::string_view message) const
     return true;
 }
 
-void KSession::Disconnect() const
-{
-    socket.Shutdown();
-}
-
-const std::string &KSession::GetAddress() const
-{
-    return address;
-}
-
 bool KSession::Receive(std::vector<std::string> &messages)
 {
     std::array<char, 1024> buffer;
@@ -86,10 +76,5 @@ bool KSession::Update()
         [[maybe_unused]] const bool isSent = Send("");
     }
     return true;
-}
-
-int KSession::GetSocketFd() const
-{
-    return socket.GetSocketFd();
 }
 } // namespace KDrone
