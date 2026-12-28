@@ -3,11 +3,13 @@ add_executable(ClientTest
     ClientMain.cpp
     ${PROJECT_SOURCE_DIR}/K-Drone/Net/Src/KSession.cpp
     ${PROJECT_SOURCE_DIR}/K-Drone/Net/Src/KSocket.cpp
+    ${PROJECT_SOURCE_DIR}/K-Drone/Utils/Src/KNetworkUtil.cpp
 )
 
 target_include_directories(ClientTest PRIVATE
     ${PROJECT_SOURCE_DIR}/K-Drone/Net/Inc
     ${PROJECT_SOURCE_DIR}/K-Drone/System/Inc
+    ${PROJECT_SOURCE_DIR}/K-Drone/Utils/Inc
 )
 
 # 서버의 PCH를 같이 쓰려면 컴파일 옵션과 라이브러리가 서버와 같아야 한다.
