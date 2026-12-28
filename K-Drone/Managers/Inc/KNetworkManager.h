@@ -35,8 +35,9 @@ public:
 private:
     K_DECLARE_SINGLETON(KNetworkManager);
 
-    // config대로 서버 소켓을 연다. 실패하면 false이고 원인은 errno에 남는다.
-    [[nodiscard]] bool OpenServerSocket();
+    // config의 주소로 서버 소켓을 연다. 실패하면 false이고 원인은 errno에 남는다.
+    [[nodiscard]] bool OpenUDP();
+    [[nodiscard]] bool OpenTCP();
 
     KServerConfig config;
     KSocket serverSocket;
