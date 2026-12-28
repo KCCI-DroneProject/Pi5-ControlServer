@@ -6,8 +6,8 @@ struct KCmdItem final
 {
     using KHandler = bool (*)(std::string_view args);
 
-    KCmdItem(const char *group, const char *name, const char *usage, const char *desc, const KHandler handler);
-    KCmdItem(const char *group, const char *desc);
+    KCmdItem(const char *_group, const char *_name, const char *_usage, const char *_desc, const KHandler _handler);
+    KCmdItem(const char *_group, const char *_desc);
     KCmdItem(const KCmdItem &) = delete;
     KCmdItem &operator=(const KCmdItem &) = delete;
     KCmdItem(KCmdItem &&) = delete;

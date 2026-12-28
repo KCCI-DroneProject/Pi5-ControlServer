@@ -21,14 +21,16 @@ C++20까지 사용한다. "내가 알던 C++이 아닌데" 싶으면 모던 C++�
 ### 이름 규칙
 | 대상 | 규칙 | 예시 |
 | --- | --- | --- |
-| 네임스페이스 | `KDrone` 하나로 통합 | `namespace KDrone { ... }` |
+| 네임스페이스 | `KDrone` 하나로 통합. 안에 네임스페이스를 또 만들지 않는다 | `namespace KDrone { ... }` |
 | 변수·매개변수·멤버 변수 | camelCase | `xPos`, `yPos`, `zPos` |
+| 멤버와 이름이 겹치는 매개변수 | 앞에 `_`를 붙임 | `KPoint(const int _xPos) : xPos(_xPos)` |
 | 함수·멤버 함수 | PascalCase | `GetXPos()`, `SetSpeed()` |
 | 이벤트 함수 | 함수 규칙 + `On` 접두사 | `OnCollision()`, `OnLowBattery()`, `OnSignalLost()` |
 | 클래스·구조체 | `K` + PascalCase | `KPoint`, `KMotor` |
 | 상수 | 대문자 + SNAKE_CASE | `STM_VERSION`, `PI` |
 | 모듈 파일 | 클래스명과 일치하는 `.h` / `.cpp` 짝 | `KMotor.h`, `KMotor.cpp` |
 
+- 한 `.cpp`에서만 쓰는 함수와 변수는 익명 네임스페이스 대신 `static`을 붙인다. `constexpr` 상수는 붙이지 않아도 된다.
 - 인덱스처럼 바로 의미가 보이는 숫자는 상수화하지 않는다. 의미가 드러나지 않는 숫자는 알아보기 쉬운 이름의 상수로 만든다.
 
 ### 하지 말아야 할 것
@@ -67,7 +69,7 @@ constexpr float PI = 3.14f;
 class KPoint final
 {
 public:
-    KPoint(const int xPos, const int yPos);
+    KPoint(const int _xPos, const int _yPos);
     KPoint(const KPoint&) = delete;
     KPoint& operator=(const KPoint&) = delete;
 
@@ -89,10 +91,7 @@ private:
 
 namespace KDrone
 {
-namespace
-{
-std::mutex pointMutex;
-}
+static std::mutex pointMutex;
 
 void KPoint::OnCollision()
 {

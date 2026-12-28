@@ -10,8 +10,6 @@
 
 namespace KDrone
 {
-namespace
-{
 // 쓰는 쪽은 KLOG_* 매크로만 알면 되고 로거가 두 개 생기면 안 되므로, 헤더에 드러내지 않고 이 파일 안에만 둔다.
 class KLogger final
 {
@@ -62,7 +60,6 @@ KLogger::~KLogger()
 
 // main 전에 만들어지고 main이 끝난 뒤 정리된다. 정리된 뒤에 다른 전역 객체의 소멸자가 남기는 로그는 버려진다.
 const KLogger logger;
-} // namespace
 
 void WriteLog(const spdlog::level::level_enum level, const char *file, const int line, const char *function,
               const char *format, ...)

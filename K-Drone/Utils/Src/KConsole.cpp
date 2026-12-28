@@ -5,12 +5,9 @@
 
 namespace KDrone
 {
-namespace
-{
 // 종료 요청을 확인하는 주기.
 constexpr std::chrono::milliseconds POLL_TIMEOUT{200};
 constexpr std::size_t MAX_LINE_BYTES = 1024;
-} // namespace
 
 void KConsole::Start()
 {

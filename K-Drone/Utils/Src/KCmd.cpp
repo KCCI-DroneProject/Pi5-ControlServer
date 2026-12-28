@@ -2,24 +2,22 @@
 
 namespace KDrone
 {
-namespace
-{
 constexpr std::string_view BLANKS = " \t\r";
 
-bool IsSameName(const std::string_view left, const std::string_view right)
+static bool IsSameName(const std::string_view left, const std::string_view right)
 {
     const auto toLower = [](const unsigned char character) { return std::tolower(character); };
-    return std::ranges::equal(left, right, {}, toLower, toLower);
+    const bool isSame = std::ranges::equal(left, right, {}, toLower, toLower);
+    return isSame;
 }
-} // namespace
 
-KCmdItem::KCmdItem(const char *group, const char *name, const char *usage, const char *desc, const KHandler handler)
-    : group(group), name(name), usage(usage), desc(desc), handler(handler)
+KCmdItem::KCmdItem(const char *_group, const char *_name, const char *_usage, const char *_desc, const KHandler _handler)
+    : group(_group), name(_name), usage(_usage), desc(_desc), handler(_handler)
 {
     KCmd::Register(*this);
 }
 
-KCmdItem::KCmdItem(const char *group, const char *desc) : KCmdItem(group, "<command>", "", desc, nullptr)
+KCmdItem::KCmdItem(const char *_group, const char *_desc) : KCmdItem(_group, "<command>", "", _desc, nullptr)
 {
 }
 
