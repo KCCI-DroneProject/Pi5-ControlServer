@@ -11,34 +11,33 @@ constexpr std::size_t MAX_EPOLL_EVENTS = 16;
 // 접속을 받지 못했을 때 다시 시도하기까지 쉬는 시간.
 constexpr std::chrono::milliseconds ACCEPT_RETRY_DELAY{200};
 
-bool KServer::Open(const KServerConfig &newConfig)
+bool KServer::Open()
 {
     if (IsOpen())
     {
-        KLOG_WARN("%s가 이미 열려 있습니다.", name);
+        KLOG_WARN("[%s] 이미 열려 있습니다.", config.name.c_str());
         return true;
     }
 
-    config = newConfig;
     const std::string openAddress =
         std::format("{} {}:{}", GetProtocolName(config.protocol), config.address, config.port);
     KSocket opened = OpenSocket();
     if (!opened.IsValid())
     {
-        KLOG_ERROR("%s를 열지 못했습니다: %s (%s)", name, std::strerror(errno), openAddress.c_str());
+        KLOG_ERROR("[%s] 열지 못했습니다: %s (%s)", config.name.c_str(), std::strerror(errno), openAddress.c_str());
         return false;
     }
 
     if (!epoll.Add(opened.GetSocketFd()))
     {
-        KLOG_ERROR("%s를 epoll에 등록하지 못했습니다: %s", name, std::strerror(errno));
+        KLOG_ERROR("[%s] epoll에 등록하지 못했습니다: %s", config.name.c_str(), std::strerror(errno));
         return false;
     }
 
     serverSocket = std::move(opened);
     OnOpen();
     thread = std::jthread([this](const std::stop_token stopToken) { Run(stopToken); });
-    KLOG_INFO("%s를 열었습니다. (%s)", name, openAddress.c_str());
+    KLOG_INFO("[%s] 열었습니다. (%s)", config.name.c_str(), openAddress.c_str());
     return true;
 }
 
@@ -54,14 +53,16 @@ bool KServer::SetConfig(const KServerConfig &newConfig)
 {
     const KServerConfig oldConfig = config;
     Close();
-    if (Open(newConfig))
+    config = newConfig;
+    if (Open())
     {
         return true;
     }
 
-    if (!Open(oldConfig))
+    config = oldConfig;
+    if (!Open())
     {
-        KLOG_ERROR("이전 설정으로도 열지 못해 %s가 꺼져 있습니다.", name);
+        KLOG_ERROR("[%s] 이전 설정으로도 열지 못해 꺼져 있습니다.", config.name.c_str());
     }
     return false;
 }
@@ -144,7 +145,7 @@ KSocket KServer::AcceptClient()
     {
         if (errno != EAGAIN && errno != EINTR && errno != ECONNABORTED)
         {
-            KLOG_WARN("%s 접속을 받지 못했습니다: %s", name, std::strerror(errno));
+            KLOG_WARN("[%s] 접속을 받지 못했습니다: %s", config.name.c_str(), std::strerror(errno));
             // 원인이 사라지지 않으면 epoll이 바로 깨어나므로 쉬지 않고 반복하는 것을 막는다.
             std::this_thread::sleep_for(ACCEPT_RETRY_DELAY);
         }
@@ -153,7 +154,7 @@ KSocket KServer::AcceptClient()
 
     if (!epoll.Add(accepted.GetSocketFd()))
     {
-        KLOG_WARN("%s 접속을 등록하지 못했습니다: %s", name, std::strerror(errno));
+        KLOG_WARN("[%s] 접속을 등록하지 못했습니다: %s", config.name.c_str(), std::strerror(errno));
         return {};
     }
     return accepted;
@@ -167,7 +168,7 @@ void KServer::Run(const std::stop_token stopToken)
         const int count = epoll.Wait(events, EPOLL_TIMEOUT);
         if (count < 0 && errno != EINTR)
         {
-            KLOG_ERROR("%s를 멈춥니다: %s", name, std::strerror(errno));
+            KLOG_ERROR("[%s] 멈춥니다: %s", config.name.c_str(), std::strerror(errno));
             return;
         }
 

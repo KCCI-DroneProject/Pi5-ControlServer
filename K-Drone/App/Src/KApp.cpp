@@ -1,8 +1,9 @@
 #include "KApp.h"
 
 #include "KDataManager.h"
+#include "KDroneServer.h"
 #include "KLogger.h"
-#include "KNetworkManager.h"
+#include "KWebServer.h"
 
 namespace KDrone
 {
@@ -26,23 +27,15 @@ bool KApp::Init()
         return false;
     }
 
-    KNetworkManager &networkManager = KNetworkManager::GetInstance();
-    if (!networkManager.Init())
+    if (!KDroneServer::GetInstance().Init())
     {
         return false;
     }
 
-    if (!networkManager.OpenDroneServer())
+    if (!KWebServer::GetInstance().Init())
     {
         return false;
     }
-
-    if (!networkManager.OpenWebServer())
-    {
-        KLOG_WARN("대시보드 없이 계속합니다.");
-    }
-
-    console.Start();
 
     initialized = true;
     return true;
@@ -56,18 +49,32 @@ void KApp::Deinit()
     }
 
     console.Stop();
-    KNetworkManager::GetInstance().Deinit();
+    // 웹서버가 드론 서버의 상태를 읽으므로 먼저 닫는다.
+    KWebServer::GetInstance().Deinit();
+    KDroneServer::GetInstance().Deinit();
     KDataManager::GetInstance().Deinit();
 
     initialized = false;
 }
 
-void KApp::Run()
+bool KApp::Run()
 {
     if (!initialized)
     {
-        return;
+        return false;
     }
+
+    if (!KDroneServer::GetInstance().Open())
+    {
+        return false;
+    }
+
+    if (!KWebServer::GetInstance().Open())
+    {
+        KLOG_WARN("대시보드 없이 계속합니다.");
+    }
+
+    console.Start();
 
     std::chrono::steady_clock::time_point nextUpdate = std::chrono::steady_clock::now();
     while (!stopRequested)
@@ -78,6 +85,7 @@ void KApp::Run()
         nextUpdate += UPDATE_PERIOD;
         std::this_thread::sleep_until(nextUpdate);
     }
+    return true;
 }
 
 void KApp::Stop()

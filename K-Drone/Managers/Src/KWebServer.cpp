@@ -1,5 +1,6 @@
 #include "KWebServer.h"
 
+#include "KDataManager.h"
 #include "KDefine.h"
 #include "KDroneServer.h"
 #include "KLogger.h"
@@ -7,9 +8,6 @@
 
 namespace KDrone
 {
-// 느리거나 잘못된 요청이 연결을 계속 차지하지 못하게 한다.
-constexpr std::chrono::seconds CLIENT_TIMEOUT{5};
-constexpr std::size_t MAX_CLIENTS = 32;
 constexpr std::size_t MAX_REQUEST_BYTES = 8192;
 
 static std::string FormatResponse(const std::string_view status, const std::string_view contentType,
@@ -46,6 +44,13 @@ static std::string MakePageResponse()
     return response;
 }
 
+bool KWebServer::Init()
+{
+    webConfig = KDataManager::GetInstance().GetWebConfig();
+    config = webConfig.server;
+    return true;
+}
+
 void KWebServer::OnSocketReady(const int socketFd)
 {
     if (socketFd == serverSocket.GetSocketFd())
@@ -65,13 +70,14 @@ void KWebServer::OnSocketReady(const int socketFd)
 void KWebServer::Update()
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    std::erase_if(clients, [now](const auto &item) { return now - item.second.connectedAt >= CLIENT_TIMEOUT; });
+    std::erase_if(clients, [this, now](const auto &item)
+                  { return now - item.second.connectedAt >= webConfig.clientTimeout; });
 }
 
 void KWebServer::OnConnect()
 {
     KSocket accepted = AcceptClient();
-    if (!accepted.IsValid() || clients.size() >= MAX_CLIENTS)
+    if (!accepted.IsValid() || clients.size() >= webConfig.maxClients)
     {
         return;
     }
@@ -170,7 +176,7 @@ std::string KWebServer::MakeResponse(const std::string_view request) const
 
 std::string KWebServer::MakeStatusJson() const
 {
-    const KDroneStatus status = droneServer.GetStatus();
+    const KDroneStatus status = KDroneServer::GetInstance().GetStatus();
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     const std::chrono::milliseconds uptime = std::chrono::duration_cast<std::chrono::milliseconds>(now - startTime);
 

@@ -1,6 +1,7 @@
 #include "KCmd.h"
-#include "KNetworkManager.h"
+#include "KDroneServer.h"
 #include "KNetworkUtil.h"
+#include "KWebServer.h"
 
 namespace KDrone
 {
@@ -8,11 +9,12 @@ static KCmdItem netGroup("net", "서버 주소, 포트, 프로토콜 설정");
 
 static void PrintConfig()
 {
-    const KServerConfig &config = KNetworkManager::GetInstance().GetDroneServer().GetConfig();
-    const KServerConfig &webConfig = KNetworkManager::GetInstance().GetWebServer().GetConfig();
-    KCmd::Printf("드론 서버: %s %s:%u\n", GetProtocolName(config.protocol), config.address.c_str(),
+    const KServerConfig &config = KDroneServer::GetInstance().GetConfig();
+    const KServerConfig &webConfig = KWebServer::GetInstance().GetConfig();
+    KCmd::Printf("%s: %s %s:%u\n", config.name.c_str(), GetProtocolName(config.protocol), config.address.c_str(),
                  static_cast<unsigned>(config.port));
-    KCmd::Printf("대시보드: http://%s:%u\n", webConfig.address.c_str(), static_cast<unsigned>(webConfig.port));
+    KCmd::Printf("%s: http://%s:%u\n", webConfig.name.c_str(), webConfig.address.c_str(),
+                 static_cast<unsigned>(webConfig.port));
 }
 
 K_RELEASE_COMMAND(net, status, "", "서버 설정 보기")
@@ -39,7 +41,8 @@ K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "드론 서버 설정을 �
     }
 
     const KProtocol newProtocol = protocol == "tcp" ? KProtocol::TCP : KProtocol::UDP;
-    if (!KNetworkManager::GetInstance().GetDroneServer().SetConfig({newProtocol, address, port}))
+    KDroneServer &droneServer = KDroneServer::GetInstance();
+    if (!droneServer.SetConfig({droneServer.GetConfig().name, newProtocol, address, port}))
     {
         KCmd::Printf("서버를 열지 못했습니다. 원인은 로그를 확인하세요.\n");
     }

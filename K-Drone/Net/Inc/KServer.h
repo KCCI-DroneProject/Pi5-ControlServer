@@ -10,8 +10,7 @@ namespace KDrone
 class KServer
 {
 public:
-    explicit KServer(const char *const _name) : name(_name) {}
-
+    KServer() = default;
     virtual ~KServer() = default;
     KServer(const KServer &) = delete;
     KServer &operator=(const KServer &) = delete;
@@ -19,7 +18,7 @@ public:
     KServer &operator=(KServer &&) = delete;
 
     // 결과와 실패한 원인은 로그로 남긴다.
-    [[nodiscard]] bool Open(const KServerConfig &newConfig);
+    [[nodiscard]] bool Open();
     void Close();
     // 새 설정으로 다시 연다. 실패하면 이전 설정으로 되돌리고 false다.
     [[nodiscard]] bool SetConfig(const KServerConfig &newConfig);
@@ -49,7 +48,6 @@ private:
 
     void Run(const std::stop_token stopToken);
 
-    const char *const name;
     std::jthread thread;
 };
 } // namespace KDrone

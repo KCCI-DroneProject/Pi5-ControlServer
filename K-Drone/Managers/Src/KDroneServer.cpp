@@ -1,5 +1,6 @@
 #include "KDroneServer.h"
 
+#include "KDataManager.h"
 #include "KLogger.h"
 #include "KNetworkUtil.h"
 
@@ -8,12 +9,13 @@ namespace KDrone
 // UDP 패킷 하나에 담을 수 있는 최대 크기.
 constexpr std::size_t MAX_DATAGRAM_BYTES = 65507;
 constexpr std::size_t TCP_BUFFER_BYTES = 65536;
-constexpr std::size_t MAX_CLIENTS = 32;
 
-// 랜선이 빠지거나 Wi-Fi가 끊긴 상대를 25초쯤 뒤에 끊는다. (10초 뒤부터 5초 간격으로 3번 확인)
-constexpr int KEEPALIVE_IDLE_SECONDS = 10;
-constexpr int KEEPALIVE_INTERVAL_SECONDS = 5;
-constexpr int KEEPALIVE_COUNT = 3;
+bool KDroneServer::Init()
+{
+    droneConfig = KDataManager::GetInstance().GetDroneConfig();
+    config = droneConfig.server;
+    return true;
+}
 
 KDroneStatus KDroneServer::GetStatus() const
 {
@@ -23,6 +25,9 @@ KDroneStatus KDroneServer::GetStatus() const
 
 void KDroneServer::OnOpen()
 {
+    // SetConfig()로 바뀐 주소도 맞춘다.
+    droneConfig.server = config;
+
     std::scoped_lock lock(statusMutex);
     status.protocol = config.protocol;
     status.openAddress = std::format("{}:{}", config.address, config.port);
@@ -80,17 +85,19 @@ void KDroneServer::OnConnect()
     }
 
     const std::string address = accepted.GetPeerAddress();
-    if (clients.size() >= MAX_CLIENTS)
+    if (clients.size() >= droneConfig.maxClients)
     {
         KLOG_WARN("접속이 너무 많아 거절했습니다: %s", address.c_str());
         return;
     }
 
     const int socketFd = accepted.GetSocketFd();
+    const int idleSeconds = static_cast<int>(droneConfig.keepaliveIdle.count());
+    const int intervalSeconds = static_cast<int>(droneConfig.keepaliveInterval.count());
     if (!KNetworkUtil::SetSocketOption(socketFd, SOL_SOCKET, SO_KEEPALIVE, 1) ||
-        !KNetworkUtil::SetSocketOption(socketFd, IPPROTO_TCP, TCP_KEEPIDLE, KEEPALIVE_IDLE_SECONDS) ||
-        !KNetworkUtil::SetSocketOption(socketFd, IPPROTO_TCP, TCP_KEEPINTVL, KEEPALIVE_INTERVAL_SECONDS) ||
-        !KNetworkUtil::SetSocketOption(socketFd, IPPROTO_TCP, TCP_KEEPCNT, KEEPALIVE_COUNT))
+        !KNetworkUtil::SetSocketOption(socketFd, IPPROTO_TCP, TCP_KEEPIDLE, idleSeconds) ||
+        !KNetworkUtil::SetSocketOption(socketFd, IPPROTO_TCP, TCP_KEEPINTVL, intervalSeconds) ||
+        !KNetworkUtil::SetSocketOption(socketFd, IPPROTO_TCP, TCP_KEEPCNT, droneConfig.keepaliveCount))
     {
         KLOG_WARN("접속을 설정하지 못해 끊습니다: %s (%s)", address.c_str(), std::strerror(errno));
         return;

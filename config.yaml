@@ -3,12 +3,21 @@
 
 # 드론과 통신하는 서버
 drone:
+  name: Drone-Control server
   protocol: udp
   address: 0.0.0.0
   port: 9000
+  # 아래는 tcp일 때만 쓴다. 응답 없는 상대는 keepaliveIdle + keepaliveInterval * keepaliveCount초 뒤에 끊는다.
+  maxClients: 32
+  keepaliveIdle: 10 # 초
+  keepaliveInterval: 5 # 초
+  keepaliveCount: 3
 
 # 브라우저로 보는 대시보드
 web:
+  name: Drone-Web server
   protocol: tcp # HTTP라서 tcp만 된다
   address: 0.0.0.0
   port: 8082
+  maxClients: 32
+  clientTimeout: 5 # 초. 이 시간 안에 요청이 끝나지 않으면 끊는다

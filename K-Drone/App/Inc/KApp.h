@@ -14,9 +14,9 @@ public:
     KApp(KApp&&) = delete;
     KApp& operator=(KApp&&) = delete;
 
-    [[nodiscard]] bool Init();
     void Deinit();
-    void Run();
+    [[nodiscard]] bool Init();
+    [[nodiscard]] bool Run();
 
     static void Stop();
 

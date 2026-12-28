@@ -8,23 +8,50 @@
 
 namespace KDrone
 {
-// root에서 key 항목을 읽어 config를 바꾼다. 없는 값은 그대로 둔다. 값이 잘못되면 줄 번호가 담긴 YAML::Exception을 던진다.
-static void ReadServerConfig(const YAML::Node &root, const char *const key, KServerConfig &config)
+constexpr int MAX_PORT = 65535;
+constexpr int MAX_CLIENTS = 256;
+constexpr int MAX_SECONDS = 3600;
+constexpr int MAX_KEEPALIVE_COUNT = 100;
+
+// 아래 Read 함수들은 없는 값은 그대로 두고, 값이 잘못되면 줄 번호가 담긴 YAML::Exception을 던진다.
+
+template <typename T>
+    requires std::constructible_from<T, int>
+static void ReadNumber(const YAML::Node &node, const char *const key, const int max, T &value)
 {
-    const YAML::Node server = root[key];
-    if (!server)
+    const YAML::Node found = node[key];
+    if (!found)
     {
         return;
     }
 
+    int number = 0;
+    if (!YAML::convert<int>::decode(found, number) || number < 1 || number > max)
+    {
+        throw YAML::Exception(found.Mark(), std::format("{}는 1~{}여야 합니다", key, max));
+    }
+    value = T(number);
+}
+
+static void ReadServerConfig(const YAML::Node &server, KServerConfig &config)
+{
+    if (const YAML::Node name = server["name"])
+    {
+        config.name = name.as<std::string>();
+        if (config.name.empty())
+        {
+            throw YAML::Exception(name.Mark(), "name은 비워 둘 수 없습니다");
+        }
+    }
+
     if (const YAML::Node protocol = server["protocol"])
     {
-        const std::string name = protocol.as<std::string>();
-        if (name != "udp" && name != "tcp")
+        const std::string text = protocol.as<std::string>();
+        if (text != "udp" && text != "tcp")
         {
             throw YAML::Exception(protocol.Mark(), "protocol은 udp나 tcp여야 합니다");
         }
-        config.protocol = name == "tcp" ? KProtocol::TCP : KProtocol::UDP;
+        config.protocol = text == "tcp" ? KProtocol::TCP : KProtocol::UDP;
     }
 
     if (const YAML::Node address = server["address"])
@@ -37,13 +64,39 @@ static void ReadServerConfig(const YAML::Node &root, const char *const key, KSer
         }
     }
 
-    if (const YAML::Node port = server["port"])
+    ReadNumber(server, "port", MAX_PORT, config.port);
+}
+
+static void ReadDroneConfig(const YAML::Node &root, KDroneConfig &config)
+{
+    const YAML::Node drone = root["drone"];
+    if (!drone)
     {
-        if (!YAML::convert<std::uint16_t>::decode(port, config.port) || config.port == 0)
-        {
-            throw YAML::Exception(port.Mark(), "port는 1~65535여야 합니다");
-        }
+        return;
     }
+
+    ReadServerConfig(drone, config.server);
+    ReadNumber(drone, "maxClients", MAX_CLIENTS, config.maxClients);
+    ReadNumber(drone, "keepaliveIdle", MAX_SECONDS, config.keepaliveIdle);
+    ReadNumber(drone, "keepaliveInterval", MAX_SECONDS, config.keepaliveInterval);
+    ReadNumber(drone, "keepaliveCount", MAX_KEEPALIVE_COUNT, config.keepaliveCount);
+}
+
+static void ReadWebConfig(const YAML::Node &root, KWebConfig &config)
+{
+    const YAML::Node web = root["web"];
+    if (!web)
+    {
+        return;
+    }
+
+    ReadServerConfig(web, config.server);
+    if (config.server.protocol != KProtocol::TCP)
+    {
+        throw YAML::Exception(web.Mark(), "web은 HTTP라 tcp만 쓸 수 있습니다");
+    }
+    ReadNumber(web, "maxClients", MAX_CLIENTS, config.maxClients);
+    ReadNumber(web, "clientTimeout", MAX_SECONDS, config.clientTimeout);
 }
 
 bool KDataManager::Init()
@@ -58,12 +111,8 @@ bool KDataManager::Init()
     try
     {
         const YAML::Node root = YAML::LoadFile(path);
-        ReadServerConfig(root, "drone", droneConfig);
-        ReadServerConfig(root, "web", webConfig);
-        if (webConfig.protocol != KProtocol::TCP)
-        {
-            throw YAML::Exception(root["web"].Mark(), "web은 HTTP라 tcp만 쓸 수 있습니다");
-        }
+        ReadDroneConfig(root, droneConfig);
+        ReadWebConfig(root, webConfig);
     }
     catch (const std::exception &error)
     {

@@ -13,7 +13,11 @@ int main()
         return 1;
     }
 
-    app.Run();
+    if (!app.Run())
+    {
+        KLOG_ERROR("서버를 열지 못해 종료합니다.");
+        return 1;
+    }
 
     KLOG_INFO("서버를 종료합니다.");
     app.Deinit();
