@@ -19,6 +19,8 @@ public:
 
     [[nodiscard]] bool Send(const std::string_view data) const;
     [[nodiscard]] ssize_t Receive(const std::span<char> buffer) const;
+    // UDP용. 패킷 하나를 받고 보낸 쪽 주소를 sender에 채운다.
+    [[nodiscard]] ssize_t ReceiveFrom(const std::span<char> buffer, sockaddr_in &sender) const;
 
     void Shutdown() const { shutdown(socketFd, SHUT_RDWR); }
 

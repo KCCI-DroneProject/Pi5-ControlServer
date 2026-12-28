@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KChatServer.h"
+#include "KEpoll.h"
 #include "KServerConfig.h"
 #include "KSingleton.h"
 #include "KSocket.h"
@@ -26,13 +27,17 @@ public:
 private:
     K_DECLARE_SINGLETON(KNetworkManager);
 
-    // 실패하면 false이고 원인은 errno에 남는다.
     [[nodiscard]] bool OpenUDP();
     [[nodiscard]] bool OpenTCP();
 
+    // 수신 스레드에서 돈다.
+    void Run(const std::stop_token stopToken);
+    void OnReceiveUDP();
+
     KServerConfig config;
+    KEpoll epoll;
     KSocket serverSocket;
-    // serverSocket을 빌려 쓰므로 먼저 소멸하도록 뒤에 둔다.
     KChatServer chatServer;
+    std::jthread receiveThread;
 };
 } // namespace KDrone

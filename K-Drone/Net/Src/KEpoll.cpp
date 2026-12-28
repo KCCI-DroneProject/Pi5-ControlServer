@@ -1,0 +1,31 @@
+#include "KEpoll.h"
+
+namespace KDrone
+{
+KEpoll::~KEpoll()
+{
+    if (epollFd >= 0)
+    {
+        close(epollFd);
+    }
+}
+
+bool KEpoll::Add(const int socketFd) const
+{
+    // 읽지 않은 데이터가 남아 있으면 계속 알려주는 기본 방식(레벨 트리거)을 쓴다.
+    epoll_event event{};
+    event.events = EPOLLIN;
+    event.data.fd = socketFd;
+
+    const int result = epoll_ctl(epollFd, EPOLL_CTL_ADD, socketFd, &event);
+    return result == 0;
+}
+
+int KEpoll::Wait(const std::span<epoll_event> events, const std::chrono::milliseconds timeout) const
+{
+    const int maxEvents = static_cast<int>(events.size());
+    const int timeoutMs = static_cast<int>(timeout.count());
+    const int count = epoll_wait(epollFd, events.data(), maxEvents, timeoutMs);
+    return count;
+}
+} // namespace KDrone

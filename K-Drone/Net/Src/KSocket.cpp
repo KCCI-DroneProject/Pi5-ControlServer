@@ -47,7 +47,16 @@ bool KSocket::Send(const std::string_view data) const
 
 ssize_t KSocket::Receive(const std::span<char> buffer) const
 {
-    return recv(socketFd, buffer.data(), buffer.size(), 0);
+    const ssize_t received = recv(socketFd, buffer.data(), buffer.size(), 0);
+    return received;
+}
+
+ssize_t KSocket::ReceiveFrom(const std::span<char> buffer, sockaddr_in &sender) const
+{
+    sockaddr *const senderAddress = reinterpret_cast<sockaddr *>(&sender);
+    socklen_t senderSize = sizeof(sender);
+    const ssize_t received = recvfrom(socketFd, buffer.data(), buffer.size(), 0, senderAddress, &senderSize);
+    return received;
 }
 
 std::string KSocket::GetPeerAddress() const

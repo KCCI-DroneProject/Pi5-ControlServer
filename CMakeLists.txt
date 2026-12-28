@@ -78,6 +78,7 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
     <stop_token>
     <string>
     <string_view>
+    <sys/epoll.h>
     <sys/socket.h>
     <thread>
     <unistd.h>
