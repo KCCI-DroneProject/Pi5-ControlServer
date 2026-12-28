@@ -7,6 +7,23 @@ namespace KDrone
 {
 bool KNetworkManager::Init()
 {
+    // TODO: 설정 파일이 생기면 여기서 읽는다. 지금은 KServerConfig의 기본값을 쓴다.
+    return true;
+}
+
+void KNetworkManager::Deinit()
+{
+    CloseServerSocket();
+}
+
+bool KNetworkManager::OpenServerSocket()
+{
+    if (serverSocket.IsValid())
+    {
+        KLOG_WARN("서버가 이미 열려 있습니다.");
+        return true;
+    }
+
     bool isOpened = false;
     const char *protocolName = "";
     switch (config.protocol)
@@ -35,6 +52,13 @@ bool KNetworkManager::Init()
         chatServer.Start(serverSocket);
     }
     return true;
+}
+
+void KNetworkManager::CloseServerSocket()
+{
+    // 챗서버가 serverSocket을 빌려 쓰므로 먼저 멈춘다.
+    chatServer.Stop();
+    serverSocket = KSocket();
 }
 
 // TODO: 패킷 형식이 정해지면 수신 처리 추가. 지금은 포트만 열고 받은 데이터를 읽지 않는다.
@@ -81,24 +105,18 @@ bool KNetworkManager::OpenTCP()
     return true;
 }
 
-void KNetworkManager::Deinit()
-{
-    chatServer.Stop();
-    serverSocket = KSocket();
-}
-
 bool KNetworkManager::SetConfig(const KServerConfig &newConfig)
 {
     const KServerConfig oldConfig = config;
-    Deinit();
+    CloseServerSocket();
     config = newConfig;
-    if (Init())
+    if (OpenServerSocket())
     {
         return true;
     }
 
     config = oldConfig;
-    if (!Init())
+    if (!OpenServerSocket())
     {
         KLOG_ERROR("이전 설정으로도 서버를 열지 못했습니다. 통신이 꺼져 있습니다.");
     }

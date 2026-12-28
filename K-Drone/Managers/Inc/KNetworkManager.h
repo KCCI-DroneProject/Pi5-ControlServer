@@ -27,6 +27,10 @@ public:
     [[nodiscard]] bool Init() override;
     void Deinit() override;
 
+    // config대로 서버를 열고 결과를 로그로 남긴다. Init()은 서버를 열지 않으므로 따로 부른다.
+    [[nodiscard]] bool OpenServerSocket();
+    void CloseServerSocket();
+
     [[nodiscard]] bool SetConfig(const KServerConfig &newConfig);
     [[nodiscard]] const KServerConfig &GetConfig() const { return config; }
 
@@ -35,7 +39,7 @@ public:
 private:
     K_DECLARE_SINGLETON(KNetworkManager);
 
-    // config의 주소로 서버 소켓을 연다. 실패하면 false이고 원인은 errno에 남는다.
+    // 실패하면 false이고 원인은 errno에 남는다.
     [[nodiscard]] bool OpenUDP();
     [[nodiscard]] bool OpenTCP();
 

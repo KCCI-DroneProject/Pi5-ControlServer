@@ -22,7 +22,12 @@ bool KApp::Init()
     }
 
     // TODO: 통신·하드웨어 등 모듈 초기화. 실패 시 false를 반환한다.
-    if (!KNetworkManager::GetInstance().Init())
+    KNetworkManager &networkManager = KNetworkManager::GetInstance();
+    if (!networkManager.Init())
+    {
+        return false;
+    }
+    if (!networkManager.OpenServerSocket())
     {
         return false;
     }
