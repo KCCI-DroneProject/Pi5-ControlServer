@@ -34,7 +34,7 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 | `chat status` | 접속한 클라이언트 보기 |
 | `sys quit` | 서버 종료. Docker에서는 자동으로 다시 뜨므로 완전히 끄려면 `make down`을 쓴다 |
 
-명령은 `K-Drone/Commands/Src/`에 `K_COMMAND`로 정의하면 자동으로 등록된다. (ESP32-Firmware와 같은 형식)
+명령은 `K-Drone/Commands/Src/`에 `K_RELEASE_COMMAND`로 정의하면 자동으로 등록된다. `K_COMMAND`로 정의하면 Debug 빌드에만 들어가고, Release로 빌드하는 Docker에서는 빠진다. (ESP32-Firmware와 같은 형식)
 
 ## 채팅
 

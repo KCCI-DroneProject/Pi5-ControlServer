@@ -5,7 +5,7 @@ namespace KDrone
 {
 static KCmdItem chatGroup("chat", "클라이언트와 1:1 채팅");
 
-K_COMMAND(chat, send, "<message>", "클라이언트에게 메시지 보내기")
+K_RELEASE_COMMAND(chat, send, "<message>", "클라이언트에게 메시지 보내기")
 {
     if (args.empty())
     {
@@ -18,7 +18,7 @@ K_COMMAND(chat, send, "<message>", "클라이언트에게 메시지 보내기")
     return true;
 }
 
-K_COMMAND(chat, status, "", "연결된 클라이언트 보기")
+K_RELEASE_COMMAND(chat, status, "", "연결된 클라이언트 보기")
 {
     const std::string address = KNetworkManager::GetInstance().GetChatServer().GetClientAddress();
     KCmd::Printf("클라이언트: %s\n", address.empty() ? "없음" : address.c_str());
