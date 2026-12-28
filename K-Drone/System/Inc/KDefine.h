@@ -25,7 +25,7 @@ constexpr bool K_DEBUG = true;
 
 /* Net */
 // config.yaml에 값이 없을 때 쓰는 서버 설정의 기본값.
-constexpr const char *SERVER_ADDRESS = "127.0.0.1";
+constexpr const char *SERVER_ADDRESS = "0.0.0.0";
 constexpr std::uint16_t SERVER_PORT = 9000;
 
 /* Path */
