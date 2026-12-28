@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help build run up update down restart logs status console client
+.PHONY: help setup build run up update down restart logs status console client
 
 # 컨테이너가 logs/에 쓸 수 있게 지금 사용자로 실행한다. (docker-compose.yml의 user)
 # sudo make로 실행해도 root가 아니라 sudo를 부른 사용자로 맞춘다.
@@ -9,7 +9,14 @@ export SERVER_GID := $(or $(SUDO_GID),$(shell id -g))
 help: ## 명령 목록
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
 
-build: ## 로컬에서 Debug 빌드
+PACKAGES := cmake g++ libspdlog-dev libyaml-cpp-dev ninja-build
+
+setup: ## 빌드에 필요한 패키지가 없으면 설치 (build, run, client가 먼저 부른다)
+	@dpkg -s $(PACKAGES) >/dev/null 2>&1 || { \
+		echo "필요한 패키지를 설치합니다: $(PACKAGES)"; \
+		sudo apt-get update && sudo apt-get install -y $(PACKAGES); }
+
+build: setup ## 로컬에서 Debug 빌드
 	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 	cmake --build build
 

@@ -16,7 +16,7 @@ Raspberry Pi 5에서 동작하는 K-Drone 관제 서버. (C++20)
 | `make client` | 테스트 클라이언트로 채팅 서버에 접속. 다른 기기의 서버는 `make client HOST=<주소>` |
 | `make run` | Docker 없이 로컬에서 Debug 빌드하고 실행 |
 
-로컬에서 빌드하려면 `sudo apt install cmake g++ ninja-build libspdlog-dev libyaml-cpp-dev`가 필요하다.
+로컬 빌드에 필요한 패키지는 `make build`, `make run`, `make client`가 없을 때만 설치한다. 이때 `sudo` 비밀번호를 물을 수 있다. 설치만 하려면 `make setup`을 쓴다.
 
 Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 다시 로그인한다.
 
