@@ -16,7 +16,7 @@ Raspberry Pi 5에서 동작하는 K-Drone 관제 서버. (C++20)
 | `make client` | 테스트 클라이언트로 채팅 서버에 접속. 다른 기기의 서버는 `make client HOST=<주소>` |
 | `make run` | Docker 없이 로컬에서 Debug 빌드하고 실행 |
 
-로컬에서 빌드하려면 `sudo apt install cmake g++ ninja-build libspdlog-dev`가 필요하다.
+로컬에서 빌드하려면 `sudo apt install cmake g++ ninja-build libspdlog-dev libyaml-cpp-dev`가 필요하다.
 
 Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 다시 로그인한다.
 
@@ -40,8 +40,10 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 
 ## 서버 설정
 
-기본값은 `udp 127.0.0.1:9000`이고 `KDefine.h`와 `KServerConfig`에 있다. `net set`으로 바꾼 설정은 재시작하면 기본값으로 돌아간다.
+저장소의 `config.yaml`에서 프로토콜, 주소, 포트를 정한다. 고친 뒤 Docker는 `make restart`, 로컬은 `make run`으로 다시 켜면 적용된다.
 
+- 값이 잘못되면 서버가 켜지지 않고 원인이 로그에 남는다. 파일이나 항목이 없으면 기본값(`udp 127.0.0.1:9000`)을 쓴다.
+- `net set`으로 바꾼 설정은 저장되지 않고, 재시작하면 `config.yaml`의 값으로 돌아간다.
 - `127.0.0.1`은 같은 기기에서만 접속된다. 다른 기기에서 접속하거나 Docker로 실행할 때는 `0.0.0.0`으로 바꾼다.
 - UDP는 아직 포트만 열고 받은 데이터를 처리하지 않는다.
 

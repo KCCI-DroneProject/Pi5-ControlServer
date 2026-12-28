@@ -1,25 +1,12 @@
 #pragma once
 
 #include "KChatServer.h"
-#include "KDefine.h"
+#include "KServerConfig.h"
 #include "KSingleton.h"
 #include "KSocket.h"
 
 namespace KDrone
 {
-enum class KProtocol
-{
-    UDP,
-    TCP,
-};
-
-struct KServerConfig final
-{
-    KProtocol protocol = KProtocol::UDP;
-    std::string address = SERVER_ADDRESS;
-    std::uint16_t port = SERVER_PORT;
-};
-
 // 서버 설정을 갖고 통신을 켜고 끈다. 락이 없으므로 콘솔이 켜져 있는 동안에는 콘솔 스레드에서만 부른다.
 class KNetworkManager final : public KSingleton<KNetworkManager>
 {

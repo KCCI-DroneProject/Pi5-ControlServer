@@ -1,11 +1,11 @@
 FROM debian:trixie-slim AS build
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends cmake g++ libspdlog-dev ninja-build \
+    && apt-get install -y --no-install-recommends cmake g++ libspdlog-dev libyaml-cpp-dev ninja-build \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-COPY CMakeLists.txt .
+COPY CMakeLists.txt config.yaml ./
 COPY K-Drone/ K-Drone/
 COPY ClientTest/ ClientTest/
 RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -15,12 +15,12 @@ RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 FROM debian:trixie-slim
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libspdlog1.15 tzdata \
+    && apt-get install -y --no-install-recommends libspdlog1.15 libyaml-cpp0.8 tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 # 로그는 실행 파일 옆 /app/logs에 남는다. (KPath)
 WORKDIR /app
-COPY --from=build /src/build/Pi5-ControlServer .
+COPY --from=build /src/build/Pi5-ControlServer /src/build/config.yaml ./
 
 # root가 아닌 사용자로 실행한다. (compose에서는 logs/ 소유자로 바꾼다)
 USER nobody

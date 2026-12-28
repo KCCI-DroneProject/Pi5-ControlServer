@@ -1,5 +1,6 @@
 #include "KNetworkManager.h"
 
+#include "KDataManager.h"
 #include "KLogger.h"
 #include "KNetworkUtil.h"
 
@@ -7,7 +8,7 @@ namespace KDrone
 {
 bool KNetworkManager::Init()
 {
-    // TODO: 설정 파일이 생기면 여기서 읽는다. 지금은 KServerConfig의 기본값을 쓴다.
+    config = KDataManager::GetInstance().GetServerConfig();
     return true;
 }
 

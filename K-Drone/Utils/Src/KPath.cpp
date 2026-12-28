@@ -15,4 +15,9 @@ std::filesystem::path KPath::GetLogPath()
 {
     return GetRootPath() / LOG_FILE_PATH;
 }
+
+std::filesystem::path KPath::GetConfigPath()
+{
+    return GetRootPath() / CONFIG_FILE_PATH;
+}
 } // namespace KDrone

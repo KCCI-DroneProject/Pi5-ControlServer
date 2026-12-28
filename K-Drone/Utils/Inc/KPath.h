@@ -10,5 +10,6 @@ public:
 
     [[nodiscard]] static std::filesystem::path GetRootPath();
     [[nodiscard]] static std::filesystem::path GetLogPath();
+    [[nodiscard]] static std::filesystem::path GetConfigPath();
 };
 } // namespace KDrone

@@ -35,6 +35,8 @@ file(GLOB KDRONE_SOURCE_FILES CONFIGURE_DEPENDS ${KDRONE_SOURCES})
 find_package(Threads REQUIRED)
 # sudo apt install libspdlog-dev
 find_package(spdlog REQUIRED)
+# sudo apt install libyaml-cpp-dev
+find_package(yaml-cpp REQUIRED)
 
 add_executable(${PROJECT_NAME} ${KDRONE_SOURCE_FILES})
 
@@ -45,7 +47,10 @@ target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 # Release는 Pi5(Cortex-A76) 전용으로 최적화한다. 이 빌드는 다른 CPU에서 실행되지 않을 수 있다.
 target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Release>:-mcpu=cortex-a76>)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads spdlog::spdlog)
+target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads spdlog::spdlog yaml-cpp::yaml-cpp)
+
+# 서버는 실행 파일 옆의 config.yaml을 읽는다. 원본을 고치면 다음 빌드 때 다시 복사된다.
+configure_file(config.yaml config.yaml COPYONLY)
 
 # 미리 컴파일할 표준·시스템 헤더(PCH). 소스와 헤더에는 따로 include하지 않는다. 프로젝트 헤더는 넣지 않는다.
 target_precompile_headers(${PROJECT_NAME} PRIVATE

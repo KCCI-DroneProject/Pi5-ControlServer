@@ -19,7 +19,7 @@ K_RELEASE_COMMAND(net, status, "", "서버 설정 보기")
     return true;
 }
 
-K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "서버 설정을 바꾸고 다시 열기, 재시작하면 기본값으로 돌아감")
+K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "서버 설정을 바꾸고 다시 열기, 재시작하면 config.yaml 값으로 돌아감")
 {
     const std::string_view protocol = KCmd::NextWord(args);
     const std::string address(KCmd::NextWord(args));
