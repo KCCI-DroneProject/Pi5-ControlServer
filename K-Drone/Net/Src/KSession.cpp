@@ -35,6 +35,7 @@ bool KSession::Receive(std::vector<std::string> &messages)
     {
         return errno == EAGAIN || errno == EINTR;
     }
+
     if (size == 0)
     {
         errno = 0;
@@ -69,6 +70,7 @@ bool KSession::Update()
     {
         return false;
     }
+
     if (now - lastHeartbeat >= HEARTBEAT_PERIOD)
     {
         lastHeartbeat = now;

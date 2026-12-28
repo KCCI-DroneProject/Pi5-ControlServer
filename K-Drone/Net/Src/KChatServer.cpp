@@ -27,6 +27,7 @@ KSocket AcceptClient(const KSocket &server)
     {
         return {};
     }
+
     if (!SetOption(client.GetSocketFd(), SOL_SOCKET, SO_KEEPALIVE, 1) ||
         !SetOption(client.GetSocketFd(), IPPROTO_TCP, TCP_KEEPIDLE, KEEPALIVE_IDLE_SECONDS) ||
         !SetOption(client.GetSocketFd(), IPPROTO_TCP, TCP_KEEPINTVL, KEEPALIVE_INTERVAL_SECONDS) ||
@@ -84,11 +85,13 @@ void KChatServer::Run(const std::stop_token stopToken)
         {
             OnReceive();
         }
+
         // 받은 데이터를 먼저 처리해야 밀려 있던 하트비트를 놓친 것으로 보지 않는다.
         if (const std::shared_ptr<KSession> remaining = GetClient(); remaining != nullptr && !remaining->Update())
         {
             OnSignalLost();
         }
+
         if (ready > 0 && inputs[0].revents != 0)
         {
             OnConnect();

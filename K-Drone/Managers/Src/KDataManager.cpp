@@ -23,6 +23,7 @@ KServerConfig ReadServerConfig(const YAML::Node &server)
         }
         config.protocol = name == "tcp" ? KProtocol::TCP : KProtocol::UDP;
     }
+
     if (const YAML::Node address = server["address"])
     {
         config.address = address.as<std::string>();
@@ -32,6 +33,7 @@ KServerConfig ReadServerConfig(const YAML::Node &server)
             throw YAML::Exception(address.Mark(), "address는 127.0.0.1 같은 IPv4 주소여야 합니다");
         }
     }
+
     if (const YAML::Node port = server["port"])
     {
         if (!YAML::convert<std::uint16_t>::decode(port, config.port) || config.port == 0)

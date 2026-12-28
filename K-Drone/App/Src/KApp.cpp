@@ -33,6 +33,7 @@ bool KApp::Init()
     {
         return false;
     }
+
     if (!networkManager.OpenServerSocket())
     {
         return false;
