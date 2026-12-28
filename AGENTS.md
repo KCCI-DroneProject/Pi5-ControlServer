@@ -53,6 +53,7 @@ C++20까지 사용한다. "내가 알던 C++이 아닌데" 싶으면 모던 C++�
 ### 형식
 - 헤더는 `#pragma once`를 사용한다. `.cpp` 파일에는 넣지 않는다.
 - 들여쓰기는 공백 4칸, 중괄호는 여는/닫는 중괄호를 각각 독립된 줄에 둔다. 형식은 `.clang-format`을 따른다.
+- 예외로 getter처럼 본문이 한 줄인 멤버 함수는 `.cpp`로 빼지 않고 헤더의 클래스 안에 괄호까지 한 줄로 쓴다. 120자를 넘으면 `.cpp`에 둔다.
 - 새로 작성하거나 수정하는 코드에만 적용하고, 관련 없는 기존 코드를 재포맷하지 않는다.
 
 ```cpp
@@ -70,8 +71,8 @@ public:
     KPoint(const KPoint&) = delete;
     KPoint& operator=(const KPoint&) = delete;
 
-    [[nodiscard]] int GetXPos() const;
-    [[nodiscard]] int GetYPos() const;
+    [[nodiscard]] int GetXPos() const { return xPos; }
+    [[nodiscard]] int GetYPos() const { return yPos; }
 
     void OnCollision();
 
@@ -91,11 +92,6 @@ namespace KDrone
 namespace
 {
 std::mutex pointMutex;
-}
-
-int KPoint::GetXPos() const
-{
-    return xPos;
 }
 
 void KPoint::OnCollision()
