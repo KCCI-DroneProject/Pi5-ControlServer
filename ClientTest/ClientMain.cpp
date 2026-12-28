@@ -8,7 +8,7 @@ constexpr std::chrono::milliseconds POLL_TIMEOUT{200};
 int main(const int argumentCount, const char *const arguments[])
 {
     const std::string address = argumentCount > 1 ? arguments[1] : "127.0.0.1";
-    KDrone::KSocket socket = KDrone::KSocket::Connect(address, KDrone::CHAT_PORT);
+    KDrone::KSocket socket = KDrone::KSocket::Connect(address, KDrone::SERVER_PORT);
     if (!socket.IsValid())
     {
         std::printf("%s에 접속하지 못했습니다: %s\n", address.c_str(), std::strerror(errno));

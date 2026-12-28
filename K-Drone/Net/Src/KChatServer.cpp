@@ -8,28 +8,47 @@ namespace
 {
 // 종료 요청과 클라이언트의 하트비트를 확인하는 주기.
 constexpr std::chrono::milliseconds POLL_TIMEOUT{200};
+
+// 랜선이 빠지거나 Wi-Fi가 끊긴 상대를 25초쯤 뒤에 끊는다. (10초 뒤부터 5초 간격으로 3번 확인)
+constexpr int KEEPALIVE_IDLE_SECONDS = 10;
+constexpr int KEEPALIVE_INTERVAL_SECONDS = 5;
+constexpr int KEEPALIVE_COUNT = 3;
+
+bool SetOption(const int socketFd, const int level, const int name, const int value)
+{
+    return setsockopt(socketFd, level, name, &value, sizeof(value)) == 0;
+}
+
+KSocket AcceptClient(const KSocket &server)
+{
+    KSocket client(accept4(server.GetSocketFd(), nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC));
+    if (!client.IsValid())
+    {
+        return {};
+    }
+    if (!SetOption(client.GetSocketFd(), SOL_SOCKET, SO_KEEPALIVE, 1) ||
+        !SetOption(client.GetSocketFd(), IPPROTO_TCP, TCP_KEEPIDLE, KEEPALIVE_IDLE_SECONDS) ||
+        !SetOption(client.GetSocketFd(), IPPROTO_TCP, TCP_KEEPINTVL, KEEPALIVE_INTERVAL_SECONDS) ||
+        !SetOption(client.GetSocketFd(), IPPROTO_TCP, TCP_KEEPCNT, KEEPALIVE_COUNT))
+    {
+        return {};
+    }
+    return client;
+}
 } // namespace
 
-bool KChatServer::Start(const std::uint16_t port)
+void KChatServer::Start(const KSocket &listenSocket)
 {
-    server = KSocket::Listen(port);
-    if (!server.IsValid())
-    {
-        KLOG_ERROR("채팅 포트 %u를 열지 못했습니다: %s", static_cast<unsigned>(port), std::strerror(errno));
-        return false;
-    }
-
+    server = &listenSocket;
     thread = std::jthread([this](const std::stop_token stopToken) { Run(stopToken); });
-    KLOG_INFO("채팅 서버를 열었습니다. (포트 %u)", static_cast<unsigned>(port));
-    return true;
 }
 
 void KChatServer::Stop()
 {
-    // 스레드에 종료를 요청하고 끝날 때까지 기다린 뒤 소켓을 닫는다.
+    // 스레드에 종료를 요청하고 끝날 때까지 기다린다.
     thread = std::jthread();
     OnDisconnect();
-    server = KSocket();
+    server = nullptr;
 }
 
 bool KChatServer::Send(const std::string_view message)
@@ -50,7 +69,7 @@ void KChatServer::Run(const std::stop_token stopToken)
     {
         const std::shared_ptr<KSession> current = GetClient();
         // poll()은 번호가 음수인 항목을 건너뛴다.
-        std::array<pollfd, 2> inputs{{{server.GetSocketFd(), POLLIN, 0},
+        std::array<pollfd, 2> inputs{{{server->GetSocketFd(), POLLIN, 0},
                                       {current == nullptr ? -1 : current->GetSocketFd(), POLLIN, 0}}};
         const int ready = poll(inputs.data(), inputs.size(), static_cast<int>(POLL_TIMEOUT.count()));
         if (ready < 0 && errno != EINTR)
@@ -78,7 +97,7 @@ void KChatServer::Run(const std::stop_token stopToken)
 
 void KChatServer::OnConnect()
 {
-    KSocket accepted = server.Accept();
+    KSocket accepted = AcceptClient(*server);
     if (!accepted.IsValid())
     {
         KLOG_WARN("접속을 받지 못했습니다: %s", std::strerror(errno));

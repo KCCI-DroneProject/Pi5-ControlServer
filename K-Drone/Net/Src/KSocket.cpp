@@ -1,34 +1,15 @@
 #include "KSocket.h"
 
+#include "KNetworkUtil.h"
+
 namespace KDrone
 {
-namespace
-{
-// 랜선이 빠지거나 Wi-Fi가 끊긴 상대를 25초쯤 뒤에 끊는다. (10초 뒤부터 5초 간격으로 3번 확인)
-constexpr int KEEPALIVE_IDLE_SECONDS = 10;
-constexpr int KEEPALIVE_INTERVAL_SECONDS = 5;
-constexpr int KEEPALIVE_COUNT = 3;
-
-bool SetOption(const int socketFd, const int level, const int name, const int value)
-{
-    return setsockopt(socketFd, level, name, &value, sizeof(value)) == 0;
-}
-} // namespace
-
-KSocket::KSocket(const int socketFd) : socketFd(socketFd)
-{
-}
-
 KSocket::~KSocket()
 {
     if (IsValid())
     {
         close(socketFd);
     }
-}
-
-KSocket::KSocket(KSocket &&other) noexcept : socketFd(std::exchange(other.socketFd, -1))
-{
 }
 
 KSocket &KSocket::operator=(KSocket &&other) noexcept
@@ -38,32 +19,12 @@ KSocket &KSocket::operator=(KSocket &&other) noexcept
     return *this;
 }
 
-KSocket KSocket::Listen(const std::uint16_t port)
-{
-    KSocket server(socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
-    sockaddr_in address{};
-    address.sin_family = AF_INET;
-    address.sin_port = htons(port);
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
-
-    // SO_REUSEADDR: 서버를 다시 켤 때 이전 연결이 정리되길 기다리지 않고 바로 포트를 연다.
-    if (!server.IsValid() || !SetOption(server.socketFd, SOL_SOCKET, SO_REUSEADDR, 1) ||
-        bind(server.socketFd, reinterpret_cast<const sockaddr *>(&address), sizeof(address)) != 0 ||
-        listen(server.socketFd, SOMAXCONN) != 0)
-    {
-        return {};
-    }
-    return server;
-}
-
+#pragma region 클라이언트 전용 (ClientTest)
 KSocket KSocket::Connect(const std::string &address, const std::uint16_t port)
 {
     sockaddr_in server{};
-    server.sin_family = AF_INET;
-    server.sin_port = htons(port);
-    if (inet_pton(AF_INET, address.c_str(), &server.sin_addr) != 1)
+    if (!KNetworkUtil::ParseAddress(address, port, server))
     {
-        errno = EINVAL;
         return {};
     }
 
@@ -75,19 +36,7 @@ KSocket KSocket::Connect(const std::string &address, const std::uint16_t port)
     }
     return client;
 }
-
-KSocket KSocket::Accept() const
-{
-    KSocket client(accept4(socketFd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC));
-    if (!client.IsValid() || !SetOption(client.socketFd, SOL_SOCKET, SO_KEEPALIVE, 1) ||
-        !SetOption(client.socketFd, IPPROTO_TCP, TCP_KEEPIDLE, KEEPALIVE_IDLE_SECONDS) ||
-        !SetOption(client.socketFd, IPPROTO_TCP, TCP_KEEPINTVL, KEEPALIVE_INTERVAL_SECONDS) ||
-        !SetOption(client.socketFd, IPPROTO_TCP, TCP_KEEPCNT, KEEPALIVE_COUNT))
-    {
-        return {};
-    }
-    return client;
-}
+#pragma endregion
 
 bool KSocket::Send(const std::string_view data) const
 {
@@ -101,31 +50,14 @@ ssize_t KSocket::Receive(const std::span<char> buffer) const
     return recv(socketFd, buffer.data(), buffer.size(), 0);
 }
 
-void KSocket::Shutdown() const
-{
-    shutdown(socketFd, SHUT_RDWR);
-}
-
-bool KSocket::IsValid() const
-{
-    return socketFd >= 0;
-}
-
-int KSocket::GetSocketFd() const
-{
-    return socketFd;
-}
-
 std::string KSocket::GetPeerAddress() const
 {
     sockaddr_in peer{};
     socklen_t size = sizeof(peer);
-    std::array<char, INET_ADDRSTRLEN> text{};
-    if (getpeername(socketFd, reinterpret_cast<sockaddr *>(&peer), &size) != 0 ||
-        inet_ntop(AF_INET, &peer.sin_addr, text.data(), text.size()) == nullptr)
+    if (getpeername(socketFd, reinterpret_cast<sockaddr *>(&peer), &size) != 0)
     {
         return "?";
     }
-    return std::format("{}:{}", text.data(), ntohs(peer.sin_port));
+    return KNetworkUtil::AddressToString(peer);
 }
 } // namespace KDrone

@@ -22,7 +22,9 @@ constexpr bool K_DEBUG = true;
 #endif
 
 /* Net */
-constexpr std::uint16_t CHAT_PORT = 9000;
+// 서버 설정의 기본값. 실행 중에는 net set 명령으로 바꾼다.
+constexpr const char *SERVER_ADDRESS = "127.0.0.1";
+constexpr std::uint16_t SERVER_PORT = 9000;
 
 /* Path */
 // 실행 파일이 있는 폴더 기준 상대 경로. 실제 경로는 KPath로 얻는다.

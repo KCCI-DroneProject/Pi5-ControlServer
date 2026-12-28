@@ -55,6 +55,7 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
     <atomic>
     <cctype>
     <cerrno>
+    <charconv>
     <chrono>
     <cstdarg>
     <cstddef>
