@@ -14,13 +14,10 @@ public:
     KChatServer(KChatServer &&) = delete;
     KChatServer &operator=(KChatServer &&) = delete;
 
-    // listenSocket은 접속을 기다리는 TCP 소켓이다. 빌려 쓰므로 Stop()이 끝날 때까지 닫으면 안 된다.
     void Start(const KSocket &listenSocket);
     void Stop();
 
-    // 연결된 클라이언트가 없거나 보내지 못하면 false다. 어느 스레드에서 불러도 된다.
     [[nodiscard]] bool Send(const std::string_view message);
-    // 연결된 클라이언트의 주소. 없으면 빈 문자열
     [[nodiscard]] std::string GetClientAddress();
 
 private:

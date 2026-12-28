@@ -4,8 +4,6 @@
 
 namespace KDrone
 {
-// 연결 하나. 한 줄씩 주고받고, 서로 빈 줄(하트비트)을 보내 살아 있는지 확인한다.
-// Send(), Disconnect(), GetAddress()는 어느 스레드에서 불러도 되고, 나머지는 poll()을 도는 스레드에서만 부른다.
 class KSession final
 {
 public:
