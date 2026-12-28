@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KSocket.h"
+#include "KSession.h"
 
 namespace KDrone
 {
@@ -26,15 +26,15 @@ private:
     void Run(const std::stop_token stopToken);
     void OnConnect();
     void OnReceive();
+    void OnSignalLost();
     void OnDisconnect();
-    [[nodiscard]] std::shared_ptr<const KSocket> GetClient();
+    [[nodiscard]] std::shared_ptr<KSession> GetClient();
 
     KSocket server;
-    std::string received;
 
-    // Send()가 보내는 도중에 연결이 끊겨도 소켓이 먼저 닫히지 않게 shared_ptr로 나눠 갖는다.
+    // Send()가 보내는 도중에 연결이 끊겨도 세션이 먼저 닫히지 않게 shared_ptr로 나눠 갖는다.
     std::mutex clientMutex;
-    std::shared_ptr<const KSocket> client;
+    std::shared_ptr<KSession> client;
 
     std::jthread thread;
 };

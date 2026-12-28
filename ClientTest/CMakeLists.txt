@@ -1,5 +1,9 @@
-# 서버와 같은 KSocket을 쓰는 테스트용 클라이언트. 서버 실행 파일에는 들어가지 않는다.
-add_executable(ClientTest ClientMain.cpp ${PROJECT_SOURCE_DIR}/K-Drone/Net/Src/KSocket.cpp)
+# 서버와 같은 KSession을 쓰는 테스트용 클라이언트. 서버 실행 파일에는 들어가지 않는다.
+add_executable(ClientTest
+    ClientMain.cpp
+    ${PROJECT_SOURCE_DIR}/K-Drone/Net/Src/KSession.cpp
+    ${PROJECT_SOURCE_DIR}/K-Drone/Net/Src/KSocket.cpp
+)
 
 target_include_directories(ClientTest PRIVATE
     ${PROJECT_SOURCE_DIR}/K-Drone/Net/Inc
