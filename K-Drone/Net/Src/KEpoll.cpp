@@ -21,6 +21,16 @@ bool KEpoll::Add(const int socketFd) const
     return result == 0;
 }
 
+bool KEpoll::Modify(const int socketFd, const std::uint32_t eventTypes) const
+{
+    epoll_event event{};
+    event.events = eventTypes;
+    event.data.fd = socketFd;
+
+    const int result = epoll_ctl(epollFd, EPOLL_CTL_MOD, socketFd, &event);
+    return result == 0;
+}
+
 int KEpoll::Wait(const std::span<epoll_event> events, const std::chrono::milliseconds timeout) const
 {
     const int maxEvents = static_cast<int>(events.size());

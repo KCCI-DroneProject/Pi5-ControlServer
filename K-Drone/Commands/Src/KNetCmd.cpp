@@ -8,9 +8,11 @@ static KCmdItem netGroup("net", "서버 주소, 포트, 프로토콜 설정");
 
 static void PrintConfig()
 {
-    const KServerConfig &config = KNetworkManager::GetInstance().GetConfig();
-    KCmd::Printf("서버 설정: %s %s:%u\n", config.protocol == KProtocol::TCP ? "tcp" : "udp", config.address.c_str(),
+    const KServerConfig &config = KNetworkManager::GetInstance().GetDroneServer().GetConfig();
+    const KServerConfig &webConfig = KNetworkManager::GetInstance().GetWebServer().GetConfig();
+    KCmd::Printf("드론 서버: %s %s:%u\n", GetProtocolName(config.protocol), config.address.c_str(),
                  static_cast<unsigned>(config.port));
+    KCmd::Printf("대시보드: http://%s:%u\n", webConfig.address.c_str(), static_cast<unsigned>(webConfig.port));
 }
 
 K_RELEASE_COMMAND(net, status, "", "서버 설정 보기")
@@ -19,7 +21,7 @@ K_RELEASE_COMMAND(net, status, "", "서버 설정 보기")
     return true;
 }
 
-K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "서버 설정을 바꾸고 다시 열기, 재시작하면 config.yaml 값으로 돌아감")
+K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "드론 서버 설정을 바꾸고 다시 열기, 재시작하면 config.yaml 값으로 돌아감")
 {
     const std::string_view protocol = KCmd::NextWord(args);
     const std::string address(KCmd::NextWord(args));
@@ -37,7 +39,7 @@ K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "서버 설정을 바꾸고
     }
 
     const KProtocol newProtocol = protocol == "tcp" ? KProtocol::TCP : KProtocol::UDP;
-    if (!KNetworkManager::GetInstance().SetConfig({newProtocol, address, port}))
+    if (!KNetworkManager::GetInstance().GetDroneServer().SetConfig({newProtocol, address, port}))
     {
         KCmd::Printf("서버를 열지 못했습니다. 원인은 로그를 확인하세요.\n");
     }

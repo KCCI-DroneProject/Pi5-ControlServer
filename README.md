@@ -13,7 +13,7 @@ Raspberry Pi 5에서 동작하는 K-Drone 관제 서버. (C++20)
 | `make logs` / `make status` | 로그 / 상태 보기 |
 | `make console` | 실행 중인 서버에 명령 입력. Ctrl+C로 나와도 서버는 계속 돈다 |
 | `make build` | Docker 없이 로컬에서 Debug 빌드 |
-| `make client` | 테스트 클라이언트로 채팅 서버에 접속. 다른 기기의 서버는 `make client HOST=<주소>` |
+| `make client` | 테스트 클라이언트로 서버에 입력한 줄 보내기. 다른 기기의 서버는 `make client HOST=<주소>`, TCP는 `make client PROTOCOL=tcp` |
 | `make run` | Docker 없이 로컬에서 Debug 빌드하고 실행 |
 
 로컬 빌드에 필요한 패키지는 `make build`, `make run`, `make client`가 없을 때만 설치한다. 이때 `sudo` 비밀번호를 물을 수 있다. 설치만 하려면 `make setup`을 쓴다.
@@ -31,29 +31,27 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 | `sys status` | 서버 상태 보기 |
 | `sys log on` / `sys log off` | 화면 로그 켜기 / 끄기. 꺼도 경고는 나오고 파일에는 전부 남는다 |
 | `net status` | 서버 설정 보기 |
-| `net set <udp\|tcp> <ip> <port>` | 서버 설정을 바꾸고 다시 열기 |
-| `chat send <message>` | 접속한 클라이언트에게 메시지 보내기 |
-| `chat status` | 접속한 클라이언트 보기 |
+| `net set <udp\|tcp> <ip> <port>` | 드론 서버 설정을 바꾸고 다시 열기 |
 | `sys quit` | 서버 종료. Docker에서는 자동으로 다시 뜨므로 완전히 끄려면 `make down`을 쓴다 |
 
 명령은 `K-Drone/Commands/Src/`에 `K_RELEASE_COMMAND`로 정의하면 자동으로 등록된다. `K_COMMAND`로 정의하면 Debug 빌드에만 들어가고, Release로 빌드하는 Docker에서는 빠진다. (ESP32-Firmware와 같은 형식)
 
 ## 서버 설정
 
-저장소의 `config.yaml`에서 프로토콜, 주소, 포트를 정한다. 고친 뒤 Docker는 `make restart`, 로컬은 `make run`으로 다시 켜면 적용된다.
+저장소의 `config.yaml`에서 드론 서버(`drone`)의 프로토콜, 주소, 포트와 대시보드(`web`)의 주소, 포트를 정한다. 대시보드는 HTTP라서 항상 TCP다. 고친 뒤 Docker는 `make restart`, 로컬은 `make run`으로 다시 켜면 적용된다.
 
-- 값이 잘못되면 서버가 켜지지 않고 원인이 로그에 남는다. 파일이나 항목이 없으면 기본값(`udp 0.0.0.0:9000`)을 쓴다.
+- 값이 잘못되면 서버가 켜지지 않고 원인이 로그에 남는다. 파일이나 항목이 없으면 기본값(`drone`은 `udp 0.0.0.0:9000`, `web`은 `0.0.0.0:8082`)을 쓴다.
 - `net set`으로 바꾼 설정은 저장되지 않고, 재시작하면 `config.yaml`의 값으로 돌아간다.
 - `0.0.0.0`은 다른 기기에서도 접속된다. `127.0.0.1`로 바꾸면 같은 기기에서만 접속되고, Docker에서는 밖에서 접속할 수 없다.
-- UDP는 받은 패킷의 크기와 보낸 쪽 주소만 DEBUG 로그로 남긴다. 내용은 아직 처리하지 않는다.
+- 드론 서버는 받은 크기와 보낸 쪽 주소만 DEBUG 로그로 남긴다. 내용은 아직 처리하지 않는다. TCP는 메시지 경계가 없어 한 번에 읽은 만큼을 패킷 하나로 센다.
 
-## 채팅
+## 대시보드
 
-TCP일 때만 동작한다. 먼저 `net set tcp 0.0.0.0 9000`을 입력한다.
+브라우저에서 `http://<서버 주소>:8082`를 연다. 실행 시간, 받은 패킷 수, 마지막으로 보낸 쪽을 1초마다 갱신한다.
 
-클라이언트 하나와 대화한다. 한 줄(`\n`)이 메시지 하나다. 받은 메시지는 로그에 `클라이언트: ...`로 나온다.
-
-서버와 클라이언트는 1초마다 빈 줄(`\n`)을 하트비트로 보낸다. 3초 동안 아무것도 받지 못하면 연결을 끊는다. 하트비트를 보내지 않는 `nc` 같은 프로그램은 3초 뒤에 끊긴다.
+- 보기만 할 수 있고 로그인은 없다. 같은 네트워크의 누구나 볼 수 있으므로 인터넷에 공개하지 않는다.
+- 화면은 `Web/index.html`이고, 값은 `/api/status`에서 JSON으로 받는다.
+- 대시보드 포트를 열지 못해도 드론 통신은 계속한다.
 
 ## 로그
 

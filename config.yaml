@@ -1,5 +1,14 @@
 # 서버 설정. 고친 뒤 서버를 다시 켜야 적용된다.
-server:
-  protocol: udp # udp 또는 tcp
-  address: 0.0.0.0 # 0.0.0.0은 다른 기기에서도, 127.0.0.1은 이 기기에서만 접속할 수 있다.
+# address: 0.0.0.0은 다른 기기에서도, 127.0.0.1은 이 기기에서만 접속할 수 있다.
+
+# 드론과 통신하는 서버
+drone:
+  protocol: udp
+  address: 0.0.0.0
   port: 9000
+
+# 브라우저로 보는 대시보드
+web:
+  protocol: tcp # HTTP라서 tcp만 된다
+  address: 0.0.0.0
+  port: 8082

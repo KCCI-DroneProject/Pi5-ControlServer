@@ -20,7 +20,7 @@ KSocket &KSocket::operator=(KSocket &&other) noexcept
 }
 
 #pragma region 클라이언트 전용 (ClientTest)
-KSocket KSocket::Connect(const std::string &address, const std::uint16_t port)
+KSocket KSocket::Connect(const std::string &address, const std::uint16_t port, const int type)
 {
     sockaddr_in server{};
     if (!KNetworkUtil::ParseAddress(address, port, server))
@@ -28,7 +28,7 @@ KSocket KSocket::Connect(const std::string &address, const std::uint16_t port)
         return {};
     }
 
-    KSocket client(socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0));
+    KSocket client(socket(AF_INET, type | SOCK_CLOEXEC, 0));
     if (!client.IsValid() ||
         connect(client.socketFd, reinterpret_cast<const sockaddr *>(&server), sizeof(server)) != 0)
     {
@@ -38,11 +38,11 @@ KSocket KSocket::Connect(const std::string &address, const std::uint16_t port)
 }
 #pragma endregion
 
-bool KSocket::Send(const std::string_view data) const
+ssize_t KSocket::Send(const std::string_view data) const
 {
     // MSG_NOSIGNAL: 끊긴 상대에게 보내도 SIGPIPE로 프로그램이 죽지 않게 한다.
     const ssize_t sent = send(socketFd, data.data(), data.size(), MSG_NOSIGNAL | MSG_DONTWAIT);
-    return sent >= 0 && static_cast<std::size_t>(sent) == data.size();
+    return sent;
 }
 
 ssize_t KSocket::Receive(const std::span<char> buffer) const
@@ -67,6 +67,7 @@ std::string KSocket::GetPeerAddress() const
     {
         return "?";
     }
-    return KNetworkUtil::AddressToString(peer);
+    const std::string address = KNetworkUtil::AddressToString(peer);
+    return address;
 }
 } // namespace KDrone

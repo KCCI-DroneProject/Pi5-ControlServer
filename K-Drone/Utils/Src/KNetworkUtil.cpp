@@ -22,6 +22,13 @@ std::string KNetworkUtil::AddressToString(const sockaddr_in &address)
     {
         return "?";
     }
-    return std::format("{}:{}", text.data(), ntohs(address.sin_port));
+    const std::string result = std::format("{}:{}", text.data(), ntohs(address.sin_port));
+    return result;
+}
+
+bool KNetworkUtil::SetSocketOption(const int socketFd, const int level, const int name, const int value)
+{
+    const int result = setsockopt(socketFd, level, name, &value, sizeof(value));
+    return result == 0;
 }
 } // namespace KDrone

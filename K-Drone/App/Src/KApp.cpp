@@ -1,14 +1,12 @@
 #include "KApp.h"
 
 #include "KDataManager.h"
+#include "KLogger.h"
 #include "KNetworkManager.h"
 
 namespace KDrone
 {
-namespace
-{
 constexpr std::chrono::milliseconds UPDATE_PERIOD{10};
-}
 
 KApp::~KApp()
 {
@@ -34,9 +32,14 @@ bool KApp::Init()
         return false;
     }
 
-    if (!networkManager.OpenServerSocket())
+    if (!networkManager.OpenDroneServer())
     {
         return false;
+    }
+
+    if (!networkManager.OpenWebServer())
+    {
+        KLOG_WARN("대시보드 없이 계속합니다.");
     }
 
     console.Start();

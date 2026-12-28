@@ -12,5 +12,7 @@ public:
     [[nodiscard]] static bool ParseAddress(const std::string &ip, const std::uint16_t port, sockaddr_in &parsed);
     // "127.0.0.1:9000" 형식
     [[nodiscard]] static std::string AddressToString(const sockaddr_in &address);
+    // setsockopt()으로 정수 옵션 하나를 정한다. 실패하면 원인은 errno에 남는다.
+    [[nodiscard]] static bool SetSocketOption(const int socketFd, const int level, const int name, const int value);
 };
 } // namespace KDrone

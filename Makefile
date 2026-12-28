@@ -48,5 +48,6 @@ console: ## Docker 서버에 명령 입력 (help로 목록, Ctrl+C로 나오기)
 	docker attach --detach-keys=ctrl-c pi5-controlserver
 
 HOST ?= 127.0.0.1
-client: build ## 테스트 클라이언트로 채팅 서버에 접속 (다른 기기는 HOST=<주소>)
-	./build/Debug/ClientTest/ClientTest $(HOST)
+PROTOCOL ?= udp
+client: build ## 테스트 클라이언트로 서버에 메시지 보내기 (다른 기기는 HOST=<주소>, TCP는 PROTOCOL=tcp)
+	./build/Debug/ClientTest/ClientTest $(HOST) $(PROTOCOL)

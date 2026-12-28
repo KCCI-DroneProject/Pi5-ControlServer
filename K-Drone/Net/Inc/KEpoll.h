@@ -13,9 +13,8 @@ public:
     KEpoll(KEpoll &&) = delete;
     KEpoll &operator=(KEpoll &&) = delete;
 
-    // 실패하면 원인은 errno에 남는다.
     [[nodiscard]] bool Add(const int socketFd) const;
-    // events에 채운 개수. 시간이 지나면 0, 오류면 음수다. 소켓 번호는 data.fd에 있다.
+    [[nodiscard]] bool Modify(const int socketFd, const std::uint32_t eventTypes) const;
     [[nodiscard]] int Wait(const std::span<epoll_event> events, const std::chrono::milliseconds timeout) const;
 
 private:

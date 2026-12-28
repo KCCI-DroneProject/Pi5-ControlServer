@@ -1,7 +1,5 @@
 #pragma once
 
-#include "KDefine.h"
-
 namespace KDrone
 {
 enum class KProtocol
@@ -10,10 +8,15 @@ enum class KProtocol
     TCP,
 };
 
+[[nodiscard]] constexpr const char *GetProtocolName(const KProtocol protocol)
+{
+    return protocol == KProtocol::TCP ? "TCP" : "UDP";
+}
+
 struct KServerConfig final
 {
     KProtocol protocol = KProtocol::UDP;
-    std::string address = SERVER_ADDRESS;
-    std::uint16_t port = SERVER_PORT;
+    std::string address;
+    std::uint16_t port = 0;
 };
 } // namespace KDrone

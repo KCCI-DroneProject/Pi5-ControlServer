@@ -8,12 +8,15 @@
 
 namespace KDrone
 {
-namespace
+// root에서 key 항목을 읽어 config를 바꾼다. 없는 값은 그대로 둔다. 값이 잘못되면 줄 번호가 담긴 YAML::Exception을 던진다.
+static void ReadServerConfig(const YAML::Node &root, const char *const key, KServerConfig &config)
 {
-// 값이 잘못되면 줄 번호가 담긴 YAML::Exception을 던진다.
-KServerConfig ReadServerConfig(const YAML::Node &server)
-{
-    KServerConfig config;
+    const YAML::Node server = root[key];
+    if (!server)
+    {
+        return;
+    }
+
     if (const YAML::Node protocol = server["protocol"])
     {
         const std::string name = protocol.as<std::string>();
@@ -41,9 +44,7 @@ KServerConfig ReadServerConfig(const YAML::Node &server)
             throw YAML::Exception(port.Mark(), "port는 1~65535여야 합니다");
         }
     }
-    return config;
 }
-} // namespace
 
 bool KDataManager::Init()
 {
@@ -57,9 +58,11 @@ bool KDataManager::Init()
     try
     {
         const YAML::Node root = YAML::LoadFile(path);
-        if (const YAML::Node server = root["server"])
+        ReadServerConfig(root, "drone", droneConfig);
+        ReadServerConfig(root, "web", webConfig);
+        if (webConfig.protocol != KProtocol::TCP)
         {
-            serverConfig = ReadServerConfig(server);
+            throw YAML::Exception(root["web"].Mark(), "web은 HTTP라 tcp만 쓸 수 있습니다");
         }
     }
     catch (const std::exception &error)

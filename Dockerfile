@@ -8,6 +8,7 @@ WORKDIR /src
 COPY CMakeLists.txt CMakePresets.json config.yaml ./
 COPY K-Drone/ K-Drone/
 COPY ClientTest/ ClientTest/
+COPY Web/ Web/
 RUN cmake --preset Release \
     && cmake --build --preset Release --target Pi5-ControlServer
 
@@ -21,6 +22,7 @@ RUN apt-get update \
 # 로그는 실행 파일 옆 /app/logs에 남는다. (KPath)
 WORKDIR /app
 COPY --from=build /src/build/Release/Pi5-ControlServer /src/build/Release/config.yaml ./
+COPY --from=build /src/build/Release/Web/ Web/
 
 # root가 아닌 사용자로 실행한다. (compose에서는 logs/ 소유자로 바꾼다)
 USER nobody

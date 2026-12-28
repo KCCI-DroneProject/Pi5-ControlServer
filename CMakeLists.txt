@@ -18,6 +18,7 @@ set(KDRONE_SOURCES
     K-Drone/Commands/Src/*.cpp
     K-Drone/Managers/Src/*.cpp
     K-Drone/Net/Src/*.cpp
+    K-Drone/Servers/Src/*.cpp
     K-Drone/Utils/Src/*.cpp
 )
 
@@ -26,6 +27,7 @@ set(KDRONE_INCLUDE_DIRS
     K-Drone/App/Inc
     K-Drone/Managers/Inc
     K-Drone/Net/Inc
+    K-Drone/Servers/Inc
     K-Drone/System/Inc
     K-Drone/Utils/Inc
 )
@@ -49,8 +51,9 @@ target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Release>:-mcpu=cortex-
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads spdlog::spdlog yaml-cpp::yaml-cpp)
 
-# 서버는 실행 파일 옆의 config.yaml을 읽는다. 원본을 고치면 다음 빌드 때 다시 복사된다.
+# 서버는 실행 파일 옆의 config.yaml과 Web/을 읽는다. 원본을 고치면 다음 빌드 때 다시 복사된다.
 configure_file(config.yaml config.yaml COPYONLY)
+configure_file(Web/index.html Web/index.html COPYONLY)
 
 # 미리 컴파일할 표준·시스템 헤더(PCH). 소스와 헤더에는 따로 include하지 않는다. 프로젝트 헤더는 넣지 않는다.
 target_precompile_headers(${PROJECT_NAME} PRIVATE
@@ -69,12 +72,14 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
     <cstring>
     <filesystem>
     <format>
+    <fstream>
     <memory>
     <mutex>
     <netinet/in.h>
     <netinet/tcp.h>
     <poll.h>
     <span>
+    <sstream>
     <stop_token>
     <string>
     <string_view>
@@ -82,6 +87,7 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
     <sys/socket.h>
     <thread>
     <unistd.h>
+    <unordered_map>
     <utility>
     <vector>
 )

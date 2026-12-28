@@ -2,13 +2,10 @@
 
 namespace KDrone
 {
-namespace
-{
 constexpr std::chrono::seconds HEARTBEAT_PERIOD{1};
 // 하트비트를 연달아 놓쳤을 때만 끊도록 주기보다 넉넉하게 잡는다.
 constexpr std::chrono::seconds RECEIVE_TIMEOUT{3};
 constexpr std::size_t MAX_MESSAGE_BYTES = 1024;
-} // namespace
 
 KSession::KSession(KSocket connected)
     : socket(std::move(connected)), address(socket.GetPeerAddress()), lastReceived(std::chrono::steady_clock::now()),
@@ -18,7 +15,8 @@ KSession::KSession(KSocket connected)
 
 bool KSession::Send(const std::string_view message) const
 {
-    if (!socket.Send(std::format("{}\n", message)))
+    const std::string line = std::format("{}\n", message);
+    if (socket.Send(line) != static_cast<ssize_t>(line.size()))
     {
         // 메시지가 중간에 잘렸을 수 있으므로 이어서 쓰지 않고 연결을 끊는다.
         Disconnect();

@@ -20,9 +20,9 @@ services:
       # 다시 빌드하지 않고 make restart만으로 설정을 바꿀 수 있게 한다.
       - ./config.yaml:/app/config.yaml:ro
     ports:
-      # config.yaml의 port와 같아야 한다.
-      - "9000:9000/tcp"
+      # config.yaml의 drone.port, web.port와 같아야 한다.
       - "9000:9000/udp"
+      - "8082:8082/tcp"
     # 24시간 실행 시 SD 카드가 로그로 차지 않게 크기를 제한한다.
     logging:
       driver: json-file
