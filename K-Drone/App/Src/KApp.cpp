@@ -22,7 +22,6 @@ bool KApp::Init()
         return true;
     }
 
-    // TODO: 통신·하드웨어 등 모듈 초기화. 실패 시 false를 반환한다.
     // 다른 매니저가 설정을 가져다 쓰므로 가장 먼저 읽는다.
     if (!KDataManager::GetInstance().Init())
     {

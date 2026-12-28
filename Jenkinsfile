@@ -6,12 +6,11 @@ kdronePipeline(
     project: 'Pi5-ControlServer',
     clean: ['build'],
     debug: '''
-        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-        cmake --build build
+        cmake --preset Debug
+        cmake --build --preset Debug
     ''',
-    // Debug와 같은 build/를 쓰면 캐시가 섞이므로 하위 폴더에 따로 빌드한다. clean: build로 같이 지워진다.
     release: '''
-        cmake -S . -B build/Release -G Ninja -DCMAKE_BUILD_TYPE=Release
-        cmake --build build/Release
+        cmake --preset Release
+        cmake --build --preset Release
     '''
 )

@@ -125,7 +125,7 @@ void KPoint::OnCollision()
 - 드론으로 나가는 제어 명령에 영향을 주는 변경은 초기값과 오류·통신 두절 시 안전 상태를 확인한다.
 
 ## 검증 및 보고
-- 코드 변경 후 `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug` → `cmake --build build`로 빌드를 확인한다.
+- 코드 변경 후 `cmake --preset Debug` → `cmake --build --preset Debug`로 빌드를 확인한다.
 - 새 경고를 남기지 않는다. (`-Wall -Wextra -Wpedantic`) 문서만 바꾼 경우 빌드는 생략해도 된다.
 - 드론·하드웨어 연동 동작은 직접 확인할 수 없으므로, 실기에서 확인해야 할 항목을 보고에 명시한다.
 - 사용자 변경을 보존하고, 완료 전에 diff를 확인해 작업 범위 밖 변경이 없는지 살핀다.

@@ -17,11 +17,11 @@ setup: ## 빌드에 필요한 패키지가 없으면 설치 (build, run, client�
 		sudo apt-get update && sudo apt-get install -y $(PACKAGES); }
 
 build: setup ## 로컬에서 Debug 빌드
-	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-	cmake --build build
+	cmake --preset Debug
+	cmake --build --preset Debug
 
 run: build ## 로컬에서 Debug 빌드하고 실행
-	./build/Pi5-ControlServer
+	./build/Debug/Pi5-ControlServer
 
 up: ## Docker로 Release 빌드하고 백그라운드 실행
 	docker compose up -d --build
@@ -49,4 +49,4 @@ console: ## Docker 서버에 명령 입력 (help로 목록, Ctrl+C로 나오기)
 
 HOST ?= 127.0.0.1
 client: build ## 테스트 클라이언트로 채팅 서버에 접속 (다른 기기는 HOST=<주소>)
-	./build/ClientTest/ClientTest $(HOST)
+	./build/Debug/ClientTest/ClientTest $(HOST)

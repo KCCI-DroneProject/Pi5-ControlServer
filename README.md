@@ -62,6 +62,6 @@ TCP일 때만 동작한다. 먼저 `net set tcp 0.0.0.0 9000`을 입력한다.
 | 실행 방법 | 위치 |
 | --- | --- |
 | Docker (`make up`) | `logs/` |
-| 로컬 (`make run`) | `build/logs/` |
+| 로컬 (`make run`) | `build/Debug/logs/` |
 
 DEBUG 로그는 Debug 빌드에서만 남는다.
