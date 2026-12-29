@@ -29,7 +29,7 @@ KLogger::KLogger()
     try
     {
         sinks.push_back(std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
-            KPath::GetLogPath().string(), LOG_MAX_FILE_BYTES, LOG_ROTATED_FILE_COUNT));
+            KPath::GetLogPath().string(), K_LOG_MAX_FILE_BYTES, K_LOG_ROTATED_FILE_COUNT));
     }
     catch (const spdlog::spdlog_ex &error)
     {
@@ -37,7 +37,7 @@ KLogger::KLogger()
         fileError = error.what();
     }
 
-    spdlog::init_thread_pool(LOG_QUEUE_SIZE, 1);
+    spdlog::init_thread_pool(K_LOG_QUEUE_SIZE, 1);
     // 큐가 가득 차도 제어 루프가 기다리지 않게 오래된 로그를 버린다.
     const std::shared_ptr<spdlog::logger> logger = std::make_shared<spdlog::async_logger>(
         "KDrone", sinks.begin(), sinks.end(), spdlog::thread_pool(), spdlog::async_overflow_policy::overrun_oldest);
@@ -45,7 +45,7 @@ KLogger::KLogger()
     logger->set_pattern("%Y-%m-%d %H:%M:%S.%e [%^%l%$] %s:%# %!(): %v");
     logger->flush_on(spdlog::level::warn);
     spdlog::set_default_logger(logger);
-    spdlog::flush_every(LOG_FLUSH_PERIOD);
+    spdlog::flush_every(K_LOG_FLUSH_PERIOD);
 
     if (!fileError.empty())
     {

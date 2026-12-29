@@ -13,7 +13,7 @@ int main(const int argumentCount, const char *const arguments[])
     }
 
     const int type = protocol == "tcp" ? SOCK_STREAM : SOCK_DGRAM;
-    const KDrone::KSocket socket = KDrone::KSocket::Connect(address, KDrone::SERVER_PORT, type);
+    const KDrone::KSocket socket = KDrone::KSocket::Connect(address, KDrone::K_SERVER_PORT, type);
     if (!socket.IsValid())
     {
         std::printf("%s로 보낼 준비를 하지 못했습니다: %s\n", address.c_str(), std::strerror(errno));

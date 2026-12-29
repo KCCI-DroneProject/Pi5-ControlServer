@@ -15,19 +15,19 @@ std::filesystem::path KPath::GetRootPath()
 
 std::filesystem::path KPath::GetLogPath()
 {
-    const std::filesystem::path logPath = GetRootPath() / LOG_FILE_PATH;
+    const std::filesystem::path logPath = GetRootPath() / K_LOG_FILE_PATH;
     return logPath;
 }
 
 std::filesystem::path KPath::GetConfigPath()
 {
-    const std::filesystem::path configPath = GetRootPath() / CONFIG_FILE_PATH;
+    const std::filesystem::path configPath = GetRootPath() / K_CONFIG_FILE_PATH;
     return configPath;
 }
 
 std::filesystem::path KPath::GetWebPagePath()
 {
-    const std::filesystem::path pagePath = GetRootPath() / WEB_PAGE_FILE_PATH;
+    const std::filesystem::path pagePath = GetRootPath() / K_WEB_PAGE_FILE_PATH;
     return pagePath;
 }
 } // namespace KDrone

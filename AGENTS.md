@@ -28,6 +28,7 @@ C++20까지 사용한다. "내가 알던 C++이 아닌데" 싶으면 모던 C++�
 | 이벤트 함수 | 함수 규칙 + `On` 접두사 | `OnCollision()`, `OnLowBattery()`, `OnSignalLost()` |
 | 클래스·구조체 | `K` + PascalCase | `KPoint`, `KMotor` |
 | 상수 | 대문자 + SNAKE_CASE | `STM_VERSION`, `PI` |
+| `KDefine.h`의 공통 상수 | 상수 규칙 + `K_` 접두사 | `K_SERVER_PORT`, `K_LOG_FILE_PATH` |
 | 모듈 파일 | 클래스명과 일치하는 `.h` / `.cpp` 짝 | `KMotor.h`, `KMotor.cpp` |
 
 - 한 `.cpp`에서만 쓰는 함수와 변수는 익명 네임스페이스 대신 `static`을 붙인다. `constexpr` 상수는 붙이지 않아도 된다.

@@ -26,7 +26,7 @@ struct KServerConfig final
 // 드론 서버 설정. config.yaml의 drone 항목이다.
 struct KDroneConfig final
 {
-    KServerConfig server{"드론 서버", KProtocol::UDP, SERVER_ADDRESS, SERVER_PORT};
+    KServerConfig server{"드론 서버", KProtocol::UDP, K_SERVER_ADDRESS, K_SERVER_PORT};
 
     // 아래는 TCP일 때만 쓴다.
     std::size_t maxClients = 32;
@@ -39,7 +39,7 @@ struct KDroneConfig final
 // 대시보드 설정. config.yaml의 web 항목이다.
 struct KWebConfig final
 {
-    KServerConfig server{"대시보드", KProtocol::TCP, SERVER_ADDRESS, WEB_PORT};
+    KServerConfig server{"대시보드", KProtocol::TCP, K_SERVER_ADDRESS, K_WEB_PORT};
 
     std::size_t maxClients = 32;
     // 요청 하나를 받아 답할 때까지 기다리는 시간. 지나면 끊는다.
