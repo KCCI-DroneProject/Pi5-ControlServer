@@ -25,6 +25,7 @@ private:
 
     inline static bool initialized = false;
     inline static std::atomic<bool> stopRequested = false;
+    static_assert(std::atomic<bool>::is_always_lock_free); // 신호 처리 함수에서 쓰기 위한 조건
 
     KConsole console;
 };

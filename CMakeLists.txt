@@ -64,6 +64,7 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
     <charconv>
     <chrono>
     <concepts>
+    <csignal>
     <cstdarg>
     <cstddef>
     <cstdint>
