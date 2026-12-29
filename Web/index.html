@@ -76,7 +76,7 @@ h1 { margin: 0; font-size: 16px; white-space: nowrap; }
 #tabs { --count: 4; --index: 0; position: relative; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); margin-bottom: 16px; border-bottom: 1px solid var(--border); }
 #tabs a { height: 44px; line-height: 44px; color: var(--ink-2); font-size: 13px; text-align: center; text-decoration: none; white-space: nowrap; transition: color var(--smooth); }
 #tabs a[aria-current] { color: var(--accent); }
-#tabs a[hidden] { display: none; }
+#tabs[hidden], #tabs a[hidden] { display: none; }
 #tabs::after { content: ""; position: absolute; bottom: -1px; left: 0; width: calc(100% / var(--count)); height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); transform: translateX(calc(var(--index) * 100%)); transition: transform var(--snap), width var(--snap), background-color var(--smooth); }
 
 section { animation: appear 200ms ease-out; }
@@ -107,6 +107,34 @@ dd.value.small { font-size: 17px; }
 .upload { width: 100%; height: 48px; margin-top: 12px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; transition: background-color var(--smooth), opacity var(--smooth), transform 120ms; }
 .upload:active:enabled { transform: scale(0.98); }
 .upload:disabled { opacity: 0.4; cursor: default; }
+.remoteBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.remoteBar p { margin: 0; color: var(--ink-2); font-size: 14px; }
+#modeSwitch { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 200px; height: 44px; padding: 4px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); cursor: pointer; }
+#modeSwitch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+#modeSwitch:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+#modeSwitch::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 18px; background: var(--accent); transition: transform var(--snap), background-color var(--smooth); }
+#modeSwitch:has(:checked)::before { transform: translateX(100%); }
+#modeSwitch span { position: relative; color: var(--ink-2); font-size: 14px; font-weight: 600; line-height: 34px; text-align: center; transition: color var(--smooth); }
+#modeSwitch:not(:has(:checked)) span:first-of-type, #modeSwitch:has(:checked) span:last-of-type { color: var(--on-accent); }
+.sticks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stick, #keys { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.pad { position: relative; aspect-ratio: 1; max-width: 240px; margin: 0 auto 12px; border: 2px solid var(--border); border-radius: 50%; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+/* 손잡이는 판의 40% 크기라, 자기 크기의 75%를 움직이면 판의 끝에 닿는다. */
+.pad span { --x: 0; --y: 0; position: absolute; top: 50%; left: 50%; width: 40%; height: 40%; border-radius: 50%; background: var(--accent); transform: translate(calc(-50% + var(--x) * 75%), calc(-50% - var(--y) * 75%)); transition: transform 120ms ease-out, background-color var(--smooth); }
+.mobile .pad { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mobile .pad.dragging { cursor: grabbing; }
+.pad.dragging span { transition: none; }
+.stick p { display: flex; justify-content: space-between; margin: 0; font-size: 14px; line-height: 24px; font-variant-numeric: tabular-nums; }
+.stick p span { color: var(--ink-2); }
+#keys { margin-top: 12px; }
+.mobile #keys { display: none; }
+#keys header { all: unset; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#keys h2 { margin: 0; font-size: 16px; }
+#keyList { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 24px; }
+#keyList div { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+#keys button { width: 104px; height: 40px; padding: 0 8px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; transition: background-color 120ms, color 120ms; }
+#keys button.pressed, #keys button.waiting { background: var(--accent); color: var(--on-accent); }
+
 /* 화면 위에 띄워 다른 요소를 밀지 않는다. */
 #toast { position: fixed; bottom: 24px; left: 50%; z-index: 4; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 20px; border-radius: 10px; background: var(--ink); color: var(--page); font-size: 14px; text-align: center; word-break: keep-all; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); opacity: 0; visibility: hidden; transform: translate(-50%, 24px); transition: opacity var(--smooth), visibility var(--smooth), transform var(--snap); }
 #toast.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
@@ -141,6 +169,7 @@ dd.value.small { font-size: 17px; }
 <nav id="menu" aria-label="메뉴">
     <a data-page="control">관제</a>
     <a data-page="ota">OTA</a>
+    <a data-page="remote">드론 조종</a>
 </nav>
 <main>
     <nav id="tabs" aria-label="장치">
@@ -194,6 +223,28 @@ dd.value.small { font-size: 17px; }
         </form>
     </div>
     </section>
+    <section data-view="remote" id="remote" hidden>
+        <div class="remoteBar">
+            <label id="modeSwitch"><input type="checkbox" role="switch" aria-label="모바일 모드"><span>PC</span><span>모바일</span></label>
+            <p>연습용: 드론으로 전송하지 않음</p>
+        </div>
+        <div class="sticks">
+            <div class="stick">
+                <div class="pad" data-x="yaw" data-y="throttle"><span></span></div>
+                <p><span>스로틀</span><b id="throttle">0</b></p>
+                <p><span>요 (회전)</span><b id="yaw">0</b></p>
+            </div>
+            <div class="stick">
+                <div class="pad" data-x="roll" data-y="pitch"><span></span></div>
+                <p><span>피치 (앞뒤)</span><b id="pitch">0</b></p>
+                <p><span>롤 (좌우)</span><b id="roll">0</b></p>
+            </div>
+        </div>
+        <div id="keys">
+            <header><h2>키 설정</h2><button id="keyReset" type="button">초기화</button></header>
+            <div id="keyList"></div>
+        </div>
+    </section>
 </main>
 <p id="toast" role="status"></p>
 <script>
@@ -208,6 +259,27 @@ let toastTimer = 0;
 // "stm32/Release"처럼 장치와 빌드별로 받아 둔 버전 목록이나 안내 문구. 탭을 옮길 때 다시 기다리지 않고 바로 보여준다.
 const versionLists = {};
 let isPreloaded = false;
+
+// 키는 한글 입력 상태에서도 같도록 글자가 아니라 자판 위치(event.code)로 구분한다.
+const ACTIONS = [
+    { id: "up", name: "상승", axis: "throttle", value: 1, key: "KeyW" },
+    { id: "down", name: "하강", axis: "throttle", value: -1, key: "KeyS" },
+    { id: "turnLeft", name: "왼쪽 회전", axis: "yaw", value: -1, key: "KeyA" },
+    { id: "turnRight", name: "오른쪽 회전", axis: "yaw", value: 1, key: "KeyD" },
+    { id: "forward", name: "앞으로", axis: "pitch", value: 1, key: "ArrowUp" },
+    { id: "backward", name: "뒤로", axis: "pitch", value: -1, key: "ArrowDown" },
+    { id: "left", name: "왼쪽", axis: "roll", value: -1, key: "ArrowLeft" },
+    { id: "right", name: "오른쪽", axis: "roll", value: 1, key: "ArrowRight" },
+];
+// 브라우저 단축키나 화면 이동에 쓰는 키.
+const RESERVED_KEYS = /^(Tab|Enter|NumpadEnter|F\d+|(Control|Alt|Meta)(Left|Right)|CapsLock|Lang\d|)$/;
+const KEY_NAMES = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", ShiftLeft: "왼쪽 Shift", ShiftRight: "오른쪽 Shift" };
+const axes = { throttle: 0, yaw: 0, pitch: 0, roll: 0 };
+const pressedKeys = new Set();
+const remote = document.getElementById("remote");
+const modeInput = document.querySelector("#modeSwitch input");
+let keyMap = {};
+let waitingAction = null;
 const otaForms = [...document.querySelectorAll(".ota")];
 
 const show = (id, text) => { document.getElementById(id).textContent = text; };
@@ -221,6 +293,7 @@ function showToast(text) {
 }
 
 function setMenu(isOpen) {
+    resetInput();
     document.documentElement.classList.toggle("menuOpen", isOpen);
     document.getElementById("menuButton").setAttribute("aria-expanded", isOpen);
     document.querySelector("main").inert = isOpen;
@@ -237,9 +310,9 @@ function setCurrent(link, isCurrent) {
 // 화면을 주소의 #에 두어(#ota/stm32) 새로고침과 뒤로 가기에도 유지한다.
 function showView() {
     const [hashPage, hashDevice] = location.hash.slice(1).split("/");
-    const page = hashPage === "ota" ? "ota" : "control";
+    const page = ["ota", "remote"].includes(hashPage) ? hashPage : "control";
     const tabs = [...document.querySelectorAll("#tabs a")];
-    const visibleTabs = tabs.filter((tab) => page === "control" || tab.dataset.device !== "all");
+    const visibleTabs = tabs.filter((tab) => page !== "ota" || tab.dataset.device !== "all");
     const current = visibleTabs.find((tab) => tab.dataset.device === hashDevice) ?? visibleTabs[0];
     const device = current.dataset.device;
     view = { page, device };
@@ -250,6 +323,7 @@ function showView() {
         setCurrent(tab, tab === current);
     });
     const tabBar = document.getElementById("tabs");
+    tabBar.hidden = page === "remote";
     tabBar.style.setProperty("--count", visibleTabs.length);
     tabBar.style.setProperty("--index", visibleTabs.indexOf(current));
 
@@ -258,7 +332,7 @@ function showView() {
         setCurrent(link, link.dataset.page === page);
     });
     document.querySelectorAll("section").forEach((section) => {
-        section.hidden = section.dataset.view !== (page === "ota" ? "ota" : `control/${device}`);
+        section.hidden = section.dataset.view !== (page === "control" ? `control/${device}` : page);
     });
     document.body.dataset.device = device;
     setMenu(false);
@@ -362,6 +436,197 @@ function onUpload(event) {
     showToast(`아직 업로드 기능이 없어 ${version} ${event.target.dataset.build} 버전을 보내지 않았습니다.`);
 }
 
+// 저장소를 막아 둔 브라우저에서도 화면은 동작해야 한다.
+function loadSetting(name) {
+    try {
+        return JSON.parse(localStorage.getItem(name));
+    } catch {
+        return null;
+    }
+}
+
+function saveSetting(name, value) {
+    try {
+        localStorage.setItem(name, JSON.stringify(value));
+    } catch {
+        showToast("이 브라우저에는 설정을 저장할 수 없습니다.");
+    }
+}
+
+// TODO: axes를 드론으로 전송. 서버에 조종 명령을 받는 기능이 없다.
+// 전송할 때는 입력이 끊기면 서버와 드론이 스스로 멈추게 해야 한다.
+function setAxes(changed) {
+    Object.assign(axes, changed);
+    Object.entries(axes).forEach(([axis, value]) => show(axis, Math.round(value * 100)));
+    document.querySelectorAll(".pad").forEach((pad) => {
+        pad.firstElementChild.style.setProperty("--x", axes[pad.dataset.x]);
+        pad.firstElementChild.style.setProperty("--y", axes[pad.dataset.y]);
+    });
+}
+
+// 화면을 벗어나면 키나 손을 뗀 것을 알 수 없으므로 모두 0으로 돌린다.
+function resetInput() {
+    pressedKeys.clear();
+    waitingAction = null;
+    document.querySelectorAll(".pad").forEach((pad) => {
+        delete pad.dataset.pointer;
+        pad.classList.remove("dragging");
+    });
+    setAxes({ throttle: 0, yaw: 0, pitch: 0, roll: 0 });
+    showKeys();
+}
+
+function showKeys() {
+    document.querySelectorAll("#keyList button").forEach((button) => {
+        const { action } = button.dataset;
+        const key = keyMap[action];
+        button.textContent = waitingAction === action ? "키 입력…" : KEY_NAMES[key] ?? key.replace(/^(Key|Digit)/, "");
+        button.classList.toggle("waiting", waitingAction === action);
+        button.classList.toggle("pressed", pressedKeys.has(key));
+    });
+}
+
+function applyKeys() {
+    const changed = { throttle: 0, yaw: 0, pitch: 0, roll: 0 };
+    ACTIONS.filter(({ id }) => pressedKeys.has(keyMap[id])).forEach(({ axis, value }) => { changed[axis] += value; });
+    setAxes(changed);
+    showKeys();
+}
+
+function setKeyMap(saved) {
+    keyMap = Object.fromEntries(ACTIONS.map(({ id, key }) => [id, key]));
+    const keys = ACTIONS.map(({ id }) => saved?.[id]);
+    const isValid = keys.every((key) => typeof key === "string" && !RESERVED_KEYS.test(key)) && new Set(keys).size === keys.length;
+    if (isValid) {
+        ACTIONS.forEach(({ id }, index) => { keyMap[id] = keys[index]; });
+    }
+}
+
+function changeKey(action, key) {
+    if (RESERVED_KEYS.test(key)) {
+        showToast("이 키는 쓸 수 없습니다. 다른 키를 눌러 주세요.");
+        return;
+    }
+    // 이미 다른 동작이 쓰는 키면 서로 바꿔 한 키가 두 동작을 하지 않게 한다.
+    const other = ACTIONS.find(({ id }) => keyMap[id] === key);
+    if (other) {
+        keyMap[other.id] = keyMap[action];
+    }
+    keyMap[action] = key;
+    saveSetting("remoteKeys", keyMap);
+    resetInput();
+}
+
+function onRemoteKeyDown(event) {
+    if (view.page !== "remote" || modeInput.checked || document.documentElement.classList.contains("menuOpen")) {
+        return;
+    }
+    if (waitingAction) {
+        event.preventDefault();
+        if (event.code === "Escape") {
+            resetInput();
+        } else if (!event.repeat) {
+            changeKey(waitingAction, event.code);
+        }
+        return;
+    }
+    if (event.ctrlKey || event.altKey || event.metaKey || !Object.values(keyMap).includes(event.code)) {
+        return;
+    }
+    // 화살표나 스페이스로 화면이 스크롤되지 않게 한다.
+    event.preventDefault();
+    pressedKeys.add(event.code);
+    applyKeys();
+}
+
+function onRemoteKeyUp(event) {
+    if (pressedKeys.delete(event.code)) {
+        event.preventDefault();
+        applyKeys();
+    }
+}
+
+function onPadMove(event) {
+    const pad = event.currentTarget;
+    if (pad.dataset.pointer !== String(event.pointerId)) {
+        return;
+    }
+    const area = pad.getBoundingClientRect();
+    const reach = area.width * 0.3;
+    const x = (event.clientX - area.left - area.width / 2) / reach;
+    const y = (area.top + area.height / 2 - event.clientY) / reach;
+    const length = Math.max(1, Math.hypot(x, y));
+    setAxes({ [pad.dataset.x]: x / length, [pad.dataset.y]: y / length });
+}
+
+function onPadDown(event) {
+    const pad = event.currentTarget;
+    if (!modeInput.checked || pad.dataset.pointer !== undefined || event.button !== 0) {
+        return;
+    }
+    pad.dataset.pointer = event.pointerId;
+    pad.classList.add("dragging");
+    pad.setPointerCapture(event.pointerId);
+    onPadMove(event);
+}
+
+function onPadUp(event) {
+    const pad = event.currentTarget;
+    if (pad.dataset.pointer !== String(event.pointerId)) {
+        return;
+    }
+    delete pad.dataset.pointer;
+    pad.classList.remove("dragging");
+    setAxes({ [pad.dataset.x]: 0, [pad.dataset.y]: 0 });
+}
+
+function setMode(isMobile) {
+    modeInput.checked = isMobile;
+    remote.classList.toggle("mobile", isMobile);
+    resetInput();
+}
+
+function initRemote() {
+    setKeyMap(loadSetting("remoteKeys"));
+    document.getElementById("keyList").replaceChildren(...ACTIONS.map(({ id, name }) => {
+        const row = document.createElement("div");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.action = id;
+        button.setAttribute("aria-label", `${name} 키 바꾸기`);
+        button.addEventListener("click", () => {
+            resetInput();
+            waitingAction = id;
+            showKeys();
+            // 고른 키가 이 버튼을 다시 누르지 않게 한다.
+            button.blur();
+        });
+        row.append(name, button);
+        return row;
+    }));
+    document.getElementById("keyReset").addEventListener("click", (event) => {
+        setKeyMap(null);
+        saveSetting("remoteKeys", keyMap);
+        resetInput();
+        event.currentTarget.blur();
+    });
+    // 처음에는 손가락으로 쓰는 기기인지 보고 고른다.
+    setMode(loadSetting("remoteMobile") ?? matchMedia("(pointer: coarse)").matches);
+    modeInput.addEventListener("change", () => {
+        setMode(modeInput.checked);
+        saveSetting("remoteMobile", modeInput.checked);
+    });
+    document.querySelectorAll(".pad").forEach((pad) => {
+        pad.addEventListener("pointerdown", onPadDown);
+        pad.addEventListener("pointermove", onPadMove);
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => pad.addEventListener(type, onPadUp));
+    });
+    document.addEventListener("keydown", onRemoteKeyDown);
+    document.addEventListener("keyup", onRemoteKeyUp);
+    window.addEventListener("blur", resetInput);
+    document.addEventListener("visibilitychange", resetInput);
+}
+
 function formatBytes(bytes) {
     const units = ["B", "KB", "MB", "GB", "TB"];
     let index = 0;
@@ -421,6 +686,7 @@ async function refresh() {
     }
     setTimeout(refresh, REFRESH_MS);
 }
+initRemote();
 window.addEventListener("hashchange", showView);
 document.getElementById("menuButton").addEventListener("click", () => setMenu(!document.documentElement.classList.contains("menuOpen")));
 document.getElementById("backdrop").addEventListener("click", () => setMenu(false));
