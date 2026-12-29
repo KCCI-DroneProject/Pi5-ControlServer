@@ -1,6 +1,8 @@
 // 입력한 줄을 서버에 보내는 테스트용 클라이언트. 사용법: ClientTest [서버 IPv4 주소] [udp|tcp]
-#include "KDefine.h"
 #include "KSocket.h"
+
+// config.yaml의 drone.port와 같아야 한다.
+constexpr std::uint16_t SERVER_PORT = 9000;
 
 int main(const int argumentCount, const char *const arguments[])
 {
@@ -13,7 +15,7 @@ int main(const int argumentCount, const char *const arguments[])
     }
 
     const int type = protocol == "tcp" ? SOCK_STREAM : SOCK_DGRAM;
-    const KDrone::KSocket socket = KDrone::KSocket::Connect(address, KDrone::K_SERVER_PORT, type);
+    const KDrone::KSocket socket = KDrone::KSocket::Connect(address, SERVER_PORT, type);
     if (!socket.IsValid())
     {
         std::printf("%s로 보낼 준비를 하지 못했습니다: %s\n", address.c_str(), std::strerror(errno));

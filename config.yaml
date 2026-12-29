@@ -21,3 +21,4 @@ web:
   port: 8083
   maxClients: 32
   clientTimeout: 5 # 초. 이 시간 안에 요청이 끝나지 않으면 끊는다
+  fileServer: http://10.10.16.76:8082 # OTA 버전 목록을 읽을 Pi5-FileServer. 브라우저가 직접 접속하므로 localhost는 안 된다

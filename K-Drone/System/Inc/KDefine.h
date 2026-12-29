@@ -23,12 +23,6 @@ constexpr bool K_DEBUG = false;
 constexpr bool K_DEBUG = true;
 #endif
 
-/* Net */
-// config.yaml에 값이 없을 때 쓰는 서버 설정의 기본값.
-constexpr const char *K_SERVER_ADDRESS = "0.0.0.0";
-constexpr std::uint16_t K_SERVER_PORT = 9000;
-constexpr std::uint16_t K_WEB_PORT = 8083;
-
 /* Path */
 // 실행 파일이 있는 폴더 기준 상대 경로. 실제 경로는 KPath로 얻는다.
 constexpr const char *K_LOG_FILE_PATH = "logs/KDrone.log";

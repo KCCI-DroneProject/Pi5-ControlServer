@@ -180,7 +180,7 @@ std::string KWebServer::MakeStatusJson() const
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     const std::chrono::milliseconds uptime = std::chrono::duration_cast<std::chrono::milliseconds>(now - startTime);
 
-    // 문자열은 모두 버전이나 IP 주소라 따로 이스케이프하지 않는다.
+    // 문자열은 모두 버전이나 검사를 거친 주소라 따로 이스케이프하지 않는다.
     std::string lastPacket = "null";
     if (status.packetCount > 0)
     {
@@ -190,9 +190,9 @@ std::string KWebServer::MakeStatusJson() const
     }
 
     const std::string json = std::format(
-        R"({{"version":"{}","uptimeMs":{},"protocol":"{}","address":"{}","packets":{},"bytes":{},"lastPacket":{}}})",
+        R"({{"version":"{}","uptimeMs":{},"protocol":"{}","address":"{}","packets":{},"bytes":{},"lastPacket":{},"fileServer":"{}"}})",
         K_CONTROL_SERVER_VERSION, uptime.count(), GetProtocolName(status.protocol), status.openAddress,
-        status.packetCount, status.byteCount, lastPacket);
+        status.packetCount, status.byteCount, lastPacket, webConfig.fileServer);
     return json;
 }
 } // namespace KDrone
