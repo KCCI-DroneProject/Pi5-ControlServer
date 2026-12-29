@@ -22,7 +22,7 @@ services:
     ports:
       # config.yaml의 drone.port, web.port와 같아야 한다.
       - "9000:9000/udp"
-      - "8082:8082/tcp"
+      - "8083:8083/tcp"
     # 24시간 실행 시 SD 카드가 로그로 차지 않게 크기를 제한한다.
     logging:
       driver: json-file
