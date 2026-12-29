@@ -150,6 +150,21 @@ html:has(.full) { overflow: hidden; }
 .full .stick { container-type: size; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px 16px; padding: 8px; }
 .full .pad { grid-column: 1 / -1; width: min(100cqw, 100cqh - 32px); max-width: none; margin: 0 auto; }
 
+/* 터미널은 밝은 테마에서도 어둡게 둔다. 높이는 상단 바와 탭바를 뺀 나머지로 고정해 글이 쌓여도 입력 줄이 밀리지 않는다. */
+#terminal { color-scheme: dark; --prompt: color-mix(in srgb, var(--accent) 55%, #ffffff); display: grid; grid-template-rows: 40px minmax(0, 1fr) 52px; height: max(300px, calc(100dvh - 149px)); overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #11151c; color: #e4e8ee; font-family: ui-monospace, "Cascadia Mono", Consolas, "Noto Sans Mono CJK KR", monospace; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); }
+#terminalTitle { padding: 0 16px; background: #1c222c; color: #a3adba; font-size: 13px; line-height: 40px; }
+#terminalTitle::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 50px; border-radius: 50%; background: #ff5f57; box-shadow: 18px 0 #febc2e, 36px 0 #28c840; vertical-align: -1px; }
+#terminalLog { padding: 12px 16px; overflow-y: auto; font-size: 14px; line-height: 22px; overflow-wrap: anywhere; white-space: pre-wrap; }
+#terminalLog p { margin: 0; color: #a3adba; }
+#terminalLog p.command { color: #e4e8ee; }
+#terminalLog p.command::before, #terminalPrompt { content: attr(data-prompt); color: var(--prompt); }
+#terminal form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 8px 0 16px; border-top: 1px solid #2a313d; }
+#terminalPrompt { font-size: 14px; }
+/* 16px보다 작으면 아이폰이 입력할 때 화면을 확대한다. */
+#terminalInput { height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; caret-color: var(--prompt); font: inherit; font-size: 16px; }
+#terminal form:focus-within { border-top-color: var(--prompt); }
+#terminal button { height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--prompt); color: #11151c; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
 /* 화면 위에 띄워 다른 요소를 밀지 않는다. */
 #toast { position: fixed; bottom: 24px; left: 50%; z-index: 5; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 20px; border-radius: 10px; background: var(--ink); color: var(--page); font-size: 14px; text-align: center; word-break: keep-all; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); opacity: 0; visibility: hidden; transform: translate(-50%, 24px); transition: opacity var(--smooth), visibility var(--smooth), transform var(--snap); }
 #toast.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
@@ -191,6 +206,7 @@ html:has(.full) { overflow: hidden; }
     <a data-page="control">관제</a>
     <a data-page="ota">OTA</a>
     <a data-page="remote">드론 조종</a>
+    <a data-page="terminal">터미널</a>
 </nav>
 <main>
     <nav id="tabs" aria-label="장치">
@@ -268,6 +284,17 @@ html:has(.full) { overflow: hidden; }
             <div id="keyList"></div>
         </div>
     </section>
+    <section data-view="terminal" hidden>
+        <div id="terminal">
+            <div id="terminalTitle"></div>
+            <div id="terminalLog" role="log" tabindex="0" aria-label="터미널 출력"></div>
+            <form>
+                <label id="terminalPrompt" for="terminalInput"></label>
+                <input id="terminalInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+                <button>전송</button>
+            </form>
+        </div>
+    </section>
 </main>
 <p id="toast" role="status"></p>
 <script>
@@ -276,6 +303,17 @@ const TIMEOUT_MS = 3000;
 const TOAST_MS = 3000;
 // Pi5-FileServer는 빌드를 저장소 이름별로 보관한다.
 const PROJECTS = { stm32: "STM32-Firmware", esp32: "ESP32-Firmware", controller: "Jetson-ControllerUI" };
+// 화면마다 탭바에 보여줄 장치. 드론 조종은 탭바를 쓰지 않는다.
+const PAGE_DEVICES = {
+    control: ["all", "stm32", "esp32", "controller"],
+    ota: ["stm32", "esp32", "controller"],
+    remote: ["all", "stm32", "esp32", "controller"],
+    terminal: ["esp32", "controller"],
+};
+const TERMINALS = {
+    esp32: { name: "ESP32", prompt: "esp32> ", lines: [] },
+    controller: { name: "Jetson", prompt: "jetson$ ", lines: [] },
+};
 let previous = null;
 let view = {};
 let toastTimer = 0;
@@ -333,9 +371,9 @@ function setCurrent(link, isCurrent) {
 // 화면을 주소의 #에 두어(#ota/stm32) 새로고침과 뒤로 가기에도 유지한다.
 function showView() {
     const [hashPage, hashDevice] = location.hash.slice(1).split("/");
-    const page = ["ota", "remote"].includes(hashPage) ? hashPage : "control";
+    const page = Object.hasOwn(PAGE_DEVICES, hashPage) ? hashPage : "control";
     const tabs = [...document.querySelectorAll("#tabs a")];
-    const visibleTabs = tabs.filter((tab) => page !== "ota" || tab.dataset.device !== "all");
+    const visibleTabs = tabs.filter((tab) => PAGE_DEVICES[page].includes(tab.dataset.device));
     const current = visibleTabs.find((tab) => tab.dataset.device === hashDevice) ?? visibleTabs[0];
     const device = current.dataset.device;
     view = { page, device };
@@ -345,6 +383,7 @@ function showView() {
         tab.href = `#${page}/${tab.dataset.device}`;
         setCurrent(tab, tab === current);
     });
+    tabs.find((tab) => tab.dataset.device === "controller").textContent = page === "terminal" ? "Jetson" : "Controller";
     const tabBar = document.getElementById("tabs");
     tabBar.hidden = page === "remote";
     tabBar.style.setProperty("--count", visibleTabs.length);
@@ -362,6 +401,9 @@ function showView() {
         exitFull();
     }
     setMenu(false);
+    if (page === "terminal") {
+        showTerminal();
+    }
     if (page === "ota") {
         otaForms.forEach(showVersions);
         // 아직 미리 받는 중이면 preloadVersions()가 채운다.
@@ -460,6 +502,50 @@ function onUpload(event) {
     const version = new FormData(event.target).get("version");
     // TODO: 선택한 버전을 장치로 전송. 장치와 서버에 아직 OTA 프로토콜이 없다.
     showToast(`아직 업로드 기능이 없어 ${version} ${event.target.dataset.build} 버전을 보내지 않았습니다.`);
+}
+
+function addTerminalRow({ text, prompt }) {
+    const log = document.getElementById("terminalLog");
+    const row = document.createElement("p");
+    row.textContent = text;
+    if (prompt) {
+        row.className = "command";
+        row.dataset.prompt = prompt;
+    }
+    log.append(row);
+    log.scrollTop = log.scrollHeight;
+}
+
+function showTerminal() {
+    const { name, prompt, lines } = TERMINALS[view.device];
+    show("terminalTitle", `${name} 터미널`);
+    show("terminalPrompt", prompt.trim());
+    document.getElementById("terminalLog").replaceChildren();
+    lines.forEach(addTerminalRow);
+    // 다른 장치에 쓰던 명령을 잘못 보내지 않게 비운다.
+    document.getElementById("terminalInput").value = "";
+}
+
+// 장치에서 받은 글도 이 함수로 넣는다. prompt가 있으면 사용자가 입력한 명령이다.
+function writeTerminal(device, text, prompt) {
+    const line = { text, prompt };
+    TERMINALS[device].lines.push(line);
+    if (view.page === "terminal" && view.device === device) {
+        addTerminalRow(line);
+    }
+}
+
+function onTerminalSubmit(event) {
+    event.preventDefault();
+    const input = document.getElementById("terminalInput");
+    const command = input.value.trim();
+    input.value = "";
+    if (!command) {
+        return;
+    }
+    writeTerminal(view.device, command, TERMINALS[view.device].prompt);
+    // TODO: 명령을 장치로 전송하고 응답을 표시. 서버와 장치에 아직 명령 패킷이 없다.
+    writeTerminal(view.device, "아직 전송 기능이 없어 보내지 않았습니다.");
 }
 
 // 저장소를 막아 둔 브라우저에서도 화면은 동작해야 한다.
@@ -750,6 +836,8 @@ async function refresh() {
     setTimeout(refresh, REFRESH_MS);
 }
 initRemote();
+Object.keys(TERMINALS).forEach((device) => writeTerminal(device, "장치와 연결하는 기능은 준비 중입니다. 입력한 명령은 화면에만 표시됩니다."));
+document.querySelector("#terminal form").addEventListener("submit", onTerminalSubmit);
 window.addEventListener("hashchange", showView);
 document.getElementById("menuButton").addEventListener("click", () => setMenu(!document.documentElement.classList.contains("menuOpen")));
 document.getElementById("backdrop").addEventListener("click", () => setMenu(false));
