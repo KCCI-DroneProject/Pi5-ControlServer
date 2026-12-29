@@ -107,7 +107,7 @@ dd.value.small { font-size: 17px; }
 .upload { width: 100%; height: 48px; margin-top: 12px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; transition: background-color var(--smooth), opacity var(--smooth), transform 120ms; }
 .upload:active:enabled { transform: scale(0.98); }
 .upload:disabled { opacity: 0.4; cursor: default; }
-.remoteBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.remoteBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .remoteBar p { margin: 0; color: var(--ink-2); font-size: 14px; }
 #modeSwitch { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 200px; height: 44px; padding: 4px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); cursor: pointer; }
 #modeSwitch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -116,6 +116,12 @@ dd.value.small { font-size: 17px; }
 #modeSwitch:has(:checked)::before { transform: translateX(100%); }
 #modeSwitch span { position: relative; color: var(--ink-2); font-size: 14px; font-weight: 600; line-height: 34px; text-align: center; transition: color var(--smooth); }
 #modeSwitch:not(:has(:checked)) span:first-of-type, #modeSwitch:has(:checked) span:last-of-type { color: var(--on-accent); }
+#fullButton { width: 44px; height: 44px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--accent); cursor: pointer; }
+#fullButton svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* 자리는 남겨 두어 모드를 바꿔도 옆 글자가 밀리지 않게 한다. */
+#remote:not(.mobile) #fullButton { visibility: hidden; }
+#fullButton .exit, .full #fullButton .enter, #rotateHint { display: none; }
+.full #fullButton .exit { display: inline; }
 .sticks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .stick, #keys { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 .pad { position: relative; aspect-ratio: 1; max-width: 240px; margin: 0 auto 12px; border: 2px solid var(--border); border-radius: 50%; background: color-mix(in srgb, var(--accent) 6%, transparent); }
@@ -135,15 +141,30 @@ dd.value.small { font-size: 17px; }
 #keys button { width: 104px; height: 40px; padding: 0 8px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; transition: background-color 120ms, color 120ms; }
 #keys button.pressed, #keys button.waiting { background: var(--accent); color: var(--on-accent); }
 
+html:has(.full) { overflow: hidden; }
+#remote.full { position: fixed; inset: 0; z-index: 4; display: grid; grid-template-rows: 44px minmax(0, 1fr); gap: 8px; padding: 8px; background: var(--page); }
+.full .remoteBar { flex-wrap: nowrap; margin: 0; }
+.full #modeSwitch { display: none; }
+.full .remoteBar p { white-space: nowrap; }
+/* 남은 칸에서 값 한 줄을 뺀 만큼 조이스틱을 최대한 크게 그린다. */
+.full .stick { container-type: size; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px 16px; padding: 8px; }
+.full .pad { grid-column: 1 / -1; width: min(100cqw, 100cqh - 32px); max-width: none; margin: 0 auto; }
+
 /* 화면 위에 띄워 다른 요소를 밀지 않는다. */
-#toast { position: fixed; bottom: 24px; left: 50%; z-index: 4; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 20px; border-radius: 10px; background: var(--ink); color: var(--page); font-size: 14px; text-align: center; word-break: keep-all; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); opacity: 0; visibility: hidden; transform: translate(-50%, 24px); transition: opacity var(--smooth), visibility var(--smooth), transform var(--snap); }
+#toast { position: fixed; bottom: 24px; left: 50%; z-index: 5; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 20px; border-radius: 10px; background: var(--ink); color: var(--page); font-size: 14px; text-align: center; word-break: keep-all; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); opacity: 0; visibility: hidden; transform: translate(-50%, 24px); transition: opacity var(--smooth), visibility var(--smooth), transform var(--snap); }
 #toast.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
 /* 좁은 화면에서는 버전이 잘리지 않게 시각을 숨긴다. */
 @media (max-width: 419px) {
     .versions time { display: none; }
 }
+@media (orientation: portrait) {
+    .full .stick { grid-template-columns: minmax(0, 1fr); }
+    .full #rotateHint { display: block; }
+    .full #practiceNote { display: none; }
+}
 @media (min-width: 600px) {
+    #practiceNote { margin-left: auto; }
     h1 { font-size: 18px; }
     dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -226,7 +247,9 @@ dd.value.small { font-size: 17px; }
     <section data-view="remote" id="remote" hidden>
         <div class="remoteBar">
             <label id="modeSwitch"><input type="checkbox" role="switch" aria-label="모바일 모드"><span>PC</span><span>모바일</span></label>
-            <p>연습용: 드론으로 전송하지 않음</p>
+            <button id="fullButton" type="button" aria-label="전체화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/><path class="exit" d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/></svg></button>
+            <p id="practiceNote">연습용: 드론으로 전송하지 않음</p>
+            <p id="rotateHint">폰을 가로로 돌려 주세요</p>
         </div>
         <div class="sticks">
             <div class="stick">
@@ -335,6 +358,9 @@ function showView() {
         section.hidden = section.dataset.view !== (page === "control" ? `control/${device}` : page);
     });
     document.body.dataset.device = device;
+    if (page !== "remote" && remote.classList.contains("full")) {
+        exitFull();
+    }
     setMenu(false);
     if (page === "ota") {
         otaForms.forEach(showVersions);
@@ -580,6 +606,30 @@ function onPadUp(event) {
     setAxes({ [pad.dataset.x]: 0, [pad.dataset.y]: 0 });
 }
 
+function setFull(isFull) {
+    remote.classList.toggle("full", isFull);
+    document.getElementById("fullButton").setAttribute("aria-label", isFull ? "전체화면 나가기" : "전체화면");
+    resetInput();
+}
+
+async function enterFull() {
+    setFull(true);
+    try {
+        // 팝업 메시지도 보이도록 조종 화면이 아니라 문서 전체를 넓힌다.
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        await screen.orientation.lock("landscape");
+    } catch {
+        // 아이폰처럼 지원하지 않으면 페이지 안에서만 채우고, 세로일 때 안내 문구를 보여준다.
+    }
+}
+
+function exitFull() {
+    setFull(false);
+    if (document.fullscreenElement) {
+        document.exitFullscreen();
+    }
+}
+
 function setMode(isMobile) {
     modeInput.checked = isMobile;
     remote.classList.toggle("mobile", isMobile);
@@ -620,6 +670,19 @@ function initRemote() {
         pad.addEventListener("pointerdown", onPadDown);
         pad.addEventListener("pointermove", onPadMove);
         ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => pad.addEventListener(type, onPadUp));
+    });
+    document.getElementById("fullButton").addEventListener("click", () => {
+        if (remote.classList.contains("full")) {
+            exitFull();
+        } else {
+            enterFull();
+        }
+    });
+    // 뒤로 가기나 Esc로 전체화면이 풀린 경우에도 맞춘다.
+    document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement) {
+            setFull(false);
+        }
     });
     document.addEventListener("keydown", onRemoteKeyDown);
     document.addEventListener("keyup", onRemoteKeyUp);
