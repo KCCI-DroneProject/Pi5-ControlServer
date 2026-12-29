@@ -3,7 +3,7 @@
 namespace KDrone
 {
 /* Version */
-constexpr const char *K_SERVER_VERSION = "0.1.0";
+constexpr const char *K_CONTROL_SERVER_VERSION = "0.1.0";
 constexpr const char *K_BANNER = R"(
 ----------------------------------------------------------------------------
  ___  __              ________  ________  ________  ________   _______

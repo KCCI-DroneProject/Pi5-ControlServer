@@ -191,8 +191,8 @@ std::string KWebServer::MakeStatusJson() const
 
     const std::string json = std::format(
         R"({{"version":"{}","uptimeMs":{},"protocol":"{}","address":"{}","packets":{},"bytes":{},"lastPacket":{}}})",
-        K_SERVER_VERSION, uptime.count(), GetProtocolName(status.protocol), status.openAddress, status.packetCount,
-        status.byteCount, lastPacket);
+        K_CONTROL_SERVER_VERSION, uptime.count(), GetProtocolName(status.protocol), status.openAddress,
+        status.packetCount, status.byteCount, lastPacket);
     return json;
 }
 } // namespace KDrone

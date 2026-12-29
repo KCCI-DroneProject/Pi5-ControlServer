@@ -14,7 +14,7 @@ static KCmdItem sysGroup("sys", "버전, 서버 상태, 화면 로그, 종료");
 
 K_RELEASE_COMMAND(sys, version, "", "서버 버전 보기")
 {
-    KCmd::Printf("%s\n  Pi5 Control Server v%s\n", K_BANNER, K_SERVER_VERSION);
+    KCmd::Printf("%s\n  Pi5 Control Server v%s\n", K_BANNER, K_CONTROL_SERVER_VERSION);
     return true;
 }
 

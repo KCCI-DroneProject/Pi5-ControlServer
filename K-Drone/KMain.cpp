@@ -14,7 +14,7 @@ int main()
     std::signal(SIGINT, OnStopSignal);
     std::signal(SIGTERM, OnStopSignal);
 
-    KLOG_INFO("%s\n  Pi5 Control Server v%s", KDrone::K_BANNER, KDrone::K_SERVER_VERSION);
+    KLOG_INFO("%s\n  Pi5 Control Server v%s", KDrone::K_BANNER, KDrone::K_CONTROL_SERVER_VERSION);
 
     KDrone::KApp app;
     if (!app.Init())
