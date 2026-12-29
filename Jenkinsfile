@@ -5,10 +5,6 @@
 kdronePipeline(
     project: 'Pi5-ControlServer',
     clean: ['build'],
-    debug: '''
-        cmake --preset Debug
-        cmake --build --preset Debug
-    ''',
     release: '''
         cmake --preset Release
         cmake --build --preset Release
