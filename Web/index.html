@@ -22,7 +22,7 @@
     --controller: #7c3aed;
     --bar-height: 56px;
     /* 끝에서 살짝 지나쳤다 돌아와 탁 붙는 느낌을 준다. */
-    --snap: 260ms cubic-bezier(0.3, 1.35, 0.5, 1);
+    --snap: 450ms cubic-bezier(0.3, 1.35, 0.5, 1);
     --smooth: 260ms cubic-bezier(0.2, 0, 0, 1);
 }
 @media (prefers-color-scheme: dark) {
@@ -106,7 +106,9 @@ dd.value.small { font-size: 17px; }
 #upload { width: 100%; height: 48px; margin-top: 12px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; transition: background-color var(--smooth), opacity var(--smooth), transform 120ms; }
 #upload:active:enabled { transform: scale(0.98); }
 #upload:disabled { opacity: 0.4; cursor: default; }
-#otaMessage { height: 40px; margin: 8px 0 0; color: var(--ink-2); font-size: 13px; line-height: 20px; text-align: center; }
+/* 화면 위에 띄워 다른 요소를 밀지 않는다. */
+#toast { position: fixed; bottom: 24px; left: 50%; z-index: 4; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 20px; border-radius: 10px; background: var(--ink); color: var(--page); font-size: 14px; text-align: center; word-break: keep-all; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); opacity: 0; visibility: hidden; transform: translate(-50%, 24px); transition: opacity var(--smooth), visibility var(--smooth), transform var(--snap); }
+#toast.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
 /* 좁은 화면에서는 버전이 잘리지 않게 시각을 숨긴다. */
 @media (max-width: 359px) {
@@ -178,20 +180,31 @@ dd.value.small { font-size: 17px; }
         <h2>버전 선택</h2>
         <div id="versions" role="radiogroup" aria-label="버전"></div>
         <button id="upload" disabled>업로드</button>
-        <p id="otaMessage" role="status"></p>
     </form>
     </section>
 </main>
+<p id="toast" role="status"></p>
 <script>
 const REFRESH_MS = 1000;
 const TIMEOUT_MS = 3000;
+const TOAST_MS = 3000;
 // Pi5-FileServer는 빌드를 저장소 이름별로 보관한다.
 const PROJECTS = { stm32: "STM32-Firmware", esp32: "ESP32-Firmware", controller: "Jetson-ControllerUI" };
 let previous = null;
 let view = {};
+let toastTimer = 0;
+// 장치별로 받아 둔 버전 목록이나 안내 문구. 탭을 옮길 때 다시 기다리지 않고 바로 보여준다.
+const versionLists = {};
 
 const show = (id, text) => { document.getElementById(id).textContent = text; };
 const count = (value) => Math.round(value).toLocaleString("ko-KR");
+
+function showToast(text) {
+    show("toast", text);
+    document.getElementById("toast").classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => document.getElementById("toast").classList.remove("visible"), TOAST_MS);
+}
 
 function setMenu(isOpen) {
     document.documentElement.classList.toggle("menuOpen", isOpen);
@@ -236,7 +249,8 @@ function showView() {
     document.body.dataset.device = device;
     setMenu(false);
     if (page === "ota") {
-        loadVersions(device);
+        showVersions();
+        loadAllVersions();
     }
 }
 
@@ -254,49 +268,56 @@ function makeVersionRow(item, isLatest) {
     return label;
 }
 
-function showVersionNote(text) {
-    const note = document.createElement("p");
-    note.textContent = text;
-    document.getElementById("versions").replaceChildren(note);
+function showVersions() {
+    const { note, items } = versionLists[view.device] ?? { note: "불러오는 중" };
+    const list = document.getElementById("versions");
+    if (note) {
+        const text = document.createElement("p");
+        text.textContent = note;
+        list.replaceChildren(text);
+    } else {
+        list.replaceChildren(...items.map((item, index) => makeVersionRow(item, index === 0)));
+    }
+    document.getElementById("upload").disabled = true;
 }
 
-async function loadVersions(device) {
-    const requested = view;
-    document.getElementById("upload").disabled = true;
-    show("otaMessage", "");
-    showVersionNote("불러오는 중");
+async function fetchVersions(device) {
     try {
-        // OTA 화면을 바로 열면 아직 받은 상태가 없다.
+        // 화면을 막 열었으면 아직 받은 상태가 없다.
         const { fileServer } = previous ?? await fetchStatus();
         const response = await fetch(`${fileServer}/_list/${PROJECTS[device]}/`, { cache: "no-cache", signal: AbortSignal.timeout(TIMEOUT_MS) });
         // 아직 한 번도 올리지 않은 저장소는 폴더가 없다.
         if (!response.ok && response.status !== 404) {
             throw new Error(response.status);
         }
-        const items = response.ok ? await response.json() : [];
-        // 기다리는 동안 다른 탭으로 옮겼으면 늦게 온 목록을 버린다.
-        if (view !== requested) {
-            return;
-        }
-        const versions = items.filter((item) => item.type === "directory")
+        const items = (response.ok ? await response.json() : [])
+            .filter((item) => item.type === "directory")
             .sort((a, b) => new Date(b.mtime) - new Date(a.mtime));
-        if (versions.length === 0) {
-            showVersionNote("올라온 빌드가 없습니다");
+        return items.length > 0 ? { items } : { note: "올라온 빌드가 없습니다" };
+    } catch {
+        return { note: "파일서버에서 목록을 불러올 수 없음" };
+    }
+}
+
+function loadAllVersions() {
+    Object.keys(PROJECTS).forEach(async (device) => {
+        const loaded = await fetchVersions(device);
+        // 달라진 것이 없으면 다시 그리지 않아 고른 버전과 스크롤이 그대로 남는다.
+        if (JSON.stringify(loaded) === JSON.stringify(versionLists[device])) {
             return;
         }
-        document.getElementById("versions").replaceChildren(...versions.map((item, index) => makeVersionRow(item, index === 0)));
-    } catch {
-        if (view === requested) {
-            showVersionNote("파일서버에서 목록을 불러올 수 없음");
+        versionLists[device] = loaded;
+        if (view.page === "ota" && view.device === device) {
+            showVersions();
         }
-    }
+    });
 }
 
 function onUpload(event) {
     event.preventDefault();
     const version = new FormData(event.target).get("version");
     // TODO: 선택한 버전을 장치로 전송. 장치와 서버에 아직 OTA 프로토콜이 없다.
-    show("otaMessage", `${version}: 아직 장치로 보내는 기능이 없어 전송하지 않았습니다.`);
+    showToast(`아직 업로드 기능이 없어 ${version} 버전을 보내지 않았습니다.`);
 }
 
 function formatBytes(bytes) {
@@ -370,10 +391,12 @@ document.addEventListener("keydown", (event) => {
 });
 document.getElementById("versions").addEventListener("change", () => {
     document.getElementById("upload").disabled = false;
-    show("otaMessage", "");
 });
 document.getElementById("ota").addEventListener("submit", onUpload);
 showView();
+if (view.page !== "ota") {
+    loadAllVersions();
+}
 refresh();
 </script>
 </body>
