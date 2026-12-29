@@ -182,17 +182,16 @@ dd.value.small { font-size: 17px; }
     </section>
     <section data-view="ota" hidden>
     <div class="otaAreas">
-        <form id="ota" class="ota">
+        <form class="ota" data-build="Release">
             <h2>Release OTA</h2>
-            <div id="versions" class="versions" role="radiogroup" aria-label="Release 버전"></div>
-            <button id="upload" class="upload" disabled>업로드</button>
+            <div class="versions" role="radiogroup" aria-label="Release 버전"></div>
+            <button class="upload" disabled>업로드</button>
         </form>
-        <!-- TODO: Debug 버전 목록과 업로드 연결. 파일서버에 아직 Debug 빌드가 올라오지 않아 자리만 잡아 둔다. -->
-        <div class="ota">
+        <form class="ota" data-build="Debug">
             <h2>Debug OTA</h2>
-            <div class="versions"><p>준비 중</p></div>
-            <button type="button" class="upload" disabled>업로드</button>
-        </div>
+            <div class="versions" role="radiogroup" aria-label="Debug 버전"></div>
+            <button class="upload" disabled>업로드</button>
+        </form>
     </div>
     </section>
 </main>
@@ -206,8 +205,10 @@ const PROJECTS = { stm32: "STM32-Firmware", esp32: "ESP32-Firmware", controller:
 let previous = null;
 let view = {};
 let toastTimer = 0;
-// 장치별로 받아 둔 버전 목록이나 안내 문구. 탭을 옮길 때 다시 기다리지 않고 바로 보여준다.
+// "stm32/Release"처럼 장치와 빌드별로 받아 둔 버전 목록이나 안내 문구. 탭을 옮길 때 다시 기다리지 않고 바로 보여준다.
 const versionLists = {};
+let isPreloaded = false;
+const otaForms = [...document.querySelectorAll(".ota")];
 
 const show = (id, text) => { document.getElementById(id).textContent = text; };
 const count = (value) => Math.round(value).toLocaleString("ko-KR");
@@ -262,8 +263,11 @@ function showView() {
     document.body.dataset.device = device;
     setMenu(false);
     if (page === "ota") {
-        showVersions();
-        loadAllVersions();
+        otaForms.forEach(showVersions);
+        // 아직 미리 받는 중이면 preloadVersions()가 채운다.
+        if (isPreloaded) {
+            loadVersions(device);
+        }
     }
 }
 
@@ -281,9 +285,9 @@ function makeVersionRow(item, isLatest) {
     return label;
 }
 
-function showVersions() {
-    const { note, items } = versionLists[view.device] ?? { note: "불러오는 중" };
-    const list = document.getElementById("versions");
+function showVersions(form) {
+    const { note, items } = versionLists[`${view.device}/${form.dataset.build}`] ?? { note: "불러오는 중" };
+    const list = form.querySelector(".versions");
     if (note) {
         const text = document.createElement("p");
         text.textContent = note;
@@ -291,46 +295,71 @@ function showVersions() {
     } else {
         list.replaceChildren(...items.map((item, index) => makeVersionRow(item, index === 0)));
     }
-    document.getElementById("upload").disabled = true;
+    form.querySelector(".upload").disabled = true;
 }
 
-async function fetchVersions(device) {
-    try {
-        // 화면을 막 열었으면 아직 받은 상태가 없다.
-        const { fileServer } = previous ?? await fetchStatus();
-        const response = await fetch(`${fileServer}/_list/${PROJECTS[device]}/`, { cache: "no-cache", signal: AbortSignal.timeout(TIMEOUT_MS) });
-        // 아직 한 번도 올리지 않은 저장소는 폴더가 없다.
-        if (!response.ok && response.status !== 404) {
-            throw new Error(response.status);
-        }
-        const items = (response.ok ? await response.json() : [])
-            .filter((item) => item.type === "directory")
-            .sort((a, b) => new Date(b.mtime) - new Date(a.mtime));
-        return items.length > 0 ? { items } : { note: "올라온 빌드가 없습니다" };
-    } catch {
-        return { note: "파일서버에서 목록을 불러올 수 없음" };
+async function fetchFolders(path) {
+    // 화면을 막 열었으면 아직 받은 상태가 없다.
+    const { fileServer } = previous ?? await fetchStatus();
+    const response = await fetch(`${fileServer}/_list/${path}/`, { cache: "no-cache", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // 아직 한 번도 올리지 않은 폴더는 없다.
+    if (response.status === 404) {
+        return [];
     }
+    if (!response.ok) {
+        throw new Error(response.status);
+    }
+    return (await response.json()).filter((item) => item.type === "directory");
 }
 
-function loadAllVersions() {
-    Object.keys(PROJECTS).forEach(async (device) => {
-        const loaded = await fetchVersions(device);
+// 버전마다 <버전>/build/ 아래에 Release와 Debug 중 올라온 것만 있다.
+async function fetchVersions(device) {
+    const project = PROJECTS[device];
+    const versions = await fetchFolders(project);
+    const loaded = await Promise.all(versions.map(async (item) => {
+        const folders = await fetchFolders(`${project}/${encodeURIComponent(item.name)}/build`);
+        return { ...item, builds: folders.map((folder) => folder.name) };
+    }));
+    return loaded.sort((a, b) => new Date(b.mtime) - new Date(a.mtime));
+}
+
+async function loadVersions(device) {
+    const versions = await fetchVersions(device).catch(() => null);
+    otaForms.forEach((form) => {
+        const { build } = form.dataset;
+        const items = versions?.filter((item) => item.builds.includes(build)).map(({ name, mtime }) => ({ name, mtime }));
+        let loaded = { items };
+        if (!items) {
+            loaded = { note: "파일서버에서 목록을 불러올 수 없음" };
+        } else if (items.length === 0) {
+            loaded = { note: "올라온 빌드가 없습니다" };
+        }
         // 달라진 것이 없으면 다시 그리지 않아 고른 버전과 스크롤이 그대로 남는다.
-        if (JSON.stringify(loaded) === JSON.stringify(versionLists[device])) {
+        const key = `${device}/${build}`;
+        if (JSON.stringify(loaded) === JSON.stringify(versionLists[key])) {
             return;
         }
-        versionLists[device] = loaded;
+        versionLists[key] = loaded;
         if (view.page === "ota" && view.device === device) {
-            showVersions();
+            showVersions(form);
         }
     });
+}
+
+// 요청이 몰려 시간을 넘기지 않게 지금 보는 장치부터 하나씩 받는다.
+async function preloadVersions() {
+    const devices = Object.keys(PROJECTS).sort((a, b) => (b === view.device) - (a === view.device));
+    for (const device of devices) {
+        await loadVersions(device);
+    }
+    isPreloaded = true;
 }
 
 function onUpload(event) {
     event.preventDefault();
     const version = new FormData(event.target).get("version");
     // TODO: 선택한 버전을 장치로 전송. 장치와 서버에 아직 OTA 프로토콜이 없다.
-    showToast(`아직 업로드 기능이 없어 ${version} 버전을 보내지 않았습니다.`);
+    showToast(`아직 업로드 기능이 없어 ${version} ${event.target.dataset.build} 버전을 보내지 않았습니다.`);
 }
 
 function formatBytes(bytes) {
@@ -402,14 +431,14 @@ document.addEventListener("keydown", (event) => {
         setMenu(false);
     }
 });
-document.getElementById("versions").addEventListener("change", () => {
-    document.getElementById("upload").disabled = false;
+otaForms.forEach((form) => {
+    form.addEventListener("change", () => {
+        form.querySelector(".upload").disabled = false;
+    });
+    form.addEventListener("submit", onUpload);
 });
-document.getElementById("ota").addEventListener("submit", onUpload);
 showView();
-if (view.page !== "ota") {
-    loadAllVersions();
-}
+preloadVersions();
 refresh();
 </script>
 </body>
