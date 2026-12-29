@@ -18,6 +18,6 @@ web:
   name: Drone-Web server
   protocol: tcp # HTTP라서 tcp만 된다
   address: 0.0.0.0
-  port: 8082
+  port: 8083
   maxClients: 32
   clientTimeout: 5 # 초. 이 시간 안에 요청이 끝나지 않으면 끊는다
