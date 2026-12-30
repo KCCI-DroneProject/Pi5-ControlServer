@@ -42,8 +42,8 @@
     }
 }
 * { box-sizing: border-box; }
-/* 탭마다 높이가 달라 스크롤바가 생기거나 사라져도 화면이 좌우로 밀리지 않게 한다. */
-html { scrollbar-gutter: stable; }
+/* 탭마다 높이가 달라 스크롤바가 생기거나 사라지면 화면이 좌우로 밀리므로 숨긴다. 스크롤은 그대로 된다. */
+html { scrollbar-width: none; }
 body { --accent: var(--all); --back: var(--page); --tint: 12%; margin: 0; background: color-mix(in srgb, var(--accent) var(--tint), var(--back)); color: var(--ink); font: 16px/1.5 system-ui, "Noto Sans KR", sans-serif; transition: background-color var(--smooth); }
 body[data-device="stm32"] { --accent: var(--stm32); }
 body[data-device="esp32"] { --accent: var(--esp32); }
@@ -145,7 +145,11 @@ dd.value.small { font-size: 17px; }
 .stick p span { color: var(--ink-2); }
 /* PC에서는 컨트롤러 그림의 스틱 자리에 판을 겹쳐 놓는다. 위치는 그림(716x476) 안의 비율이다. */
 #gamepad { grid-column: 1 / -1; display: block; width: 100%; max-width: 640px; margin: 0 auto; }
-.mobile #gamepad { display: none; }
+.mobile #gamepad, .mobile #lights, .mobile #led { display: none; }
+#lights { position: absolute; grid-area: 1 / 1 / 2 / 3; inset: 0; width: 100%; overflow: visible; pointer-events: none; animation: breathe 3.6s ease-in-out infinite alternate; will-change: opacity; }
+@keyframes breathe { from { opacity: 0.25; } }
+/* 터치패드 자리(그림의 474,116부터 240x112)에 겹친다. */
+#led { position: absolute; grid-area: 1 / 1 / 2 / 3; top: 7.56%; left: 33.24%; width: 33.52%; }
 #shapes { position: absolute; width: 0; height: 0; }
 #remote:not(.mobile) .sticks { position: relative; grid-template-columns: repeat(2, minmax(0, 296px)); justify-content: center; gap: 0 24px; }
 #remote:not(.mobile) .stick { display: contents; }
@@ -308,21 +312,12 @@ html:has(.full) { overflow: hidden; }
                     <linearGradient id="touchColor" x2="0" y2="1"><stop stop-color="#26272b"/><stop offset="0.5" stop-color="#17181a"/><stop offset="1" stop-color="#111214"/></linearGradient>
                     <linearGradient id="lightColor" x2="0" y2="1"><stop stop-color="#7d8dff"/><stop offset="0.6" stop-color="#2f49ff"/><stop offset="1" stop-color="#6f80ff"/></linearGradient>
                     <linearGradient id="buttonColor" x2="0" y2="1"><stop stop-color="#2d2f32"/><stop offset="1" stop-color="#17181a"/></linearGradient>
-                    <linearGradient id="fadeColor" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0.12"/></linearGradient>
                     <!-- 고운 잡티를 얹어 번들거리지 않는 무광 플라스틱처럼 보이게 한다. -->
                     <filter id="matte"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/><feColorMatrix values="0 0 0 0 0.3  0 0 0 0 0.32  0 0 0 0 0.4  0.4 0 0 0 -0.14"/><feComposite in2="SourceAlpha" operator="in" result="grain"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="grain"/></feMerge></filter>
                     <filter id="coarse"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2"/><feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0 0.26  1.4 0 0 0 -0.45"/><feComposite in2="SourceAlpha" operator="in" result="grain"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="grain"/></feMerge></filter>
                     <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
                     <filter id="glow" x="-150%" y="-20%" width="400%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
-                    <pattern id="touchMarks" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="translate(462 112)">
-                        <g fill="none" stroke="#a7a9ae" stroke-width="0.8">
-                            <path id="markRow" d="M3.5 7.5L5.5 3.5L7.5 7.5ZM25.5 3.5H29.5V7.5H25.5ZM36.5 3.5L40.5 7.5M40.5 3.5L36.5 7.5M14.5 5.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0"/>
-                            <use href="#markRow" x="11" y="11"/><use href="#markRow" x="-33" y="11"/>
-                            <use href="#markRow" x="22" y="22"/><use href="#markRow" x="-22" y="22"/>
-                            <use href="#markRow" x="33" y="33"/><use href="#markRow" x="-11" y="33"/>
-                        </g>
-                    </pattern>
-                    <mask id="touchFade"><rect x="440" y="100" width="308" height="152" fill="url(#fadeColor)"/></mask>
+                    <pattern id="ledDots" x="474" y="116" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#292c35"/></pattern>
                     <g id="dpadKey">
                         <path d="M363 158H385Q396 159 396 171L394 188Q393 192 390 195L379 207Q374 211 369 207L358 195Q355 192 354 188L352 171Q352 159 363 158Z" fill="#33363a" stroke="#6a6d73"/>
                         <path d="M364.5 162H383.5Q392 163 392 171L390 186Q389.5 190 387 192L377 202.5Q374 205 371 202.5L361 192Q358.5 190 358 186L356 171Q356 163 364.5 162Z" fill="url(#buttonColor)" stroke="#0a0b0c"/>
@@ -356,7 +351,7 @@ html:has(.full) { overflow: hidden; }
                 <path d="M400 398C430 384 520 391 594 391S758 384 788 398" fill="none" stroke="#777988" stroke-width="7" stroke-linecap="round" opacity="0.6" filter="url(#soft)"/>
                 <use href="#gamepadPaddle"/><use href="#gamepadPaddle" transform="matrix(-1 0 0 1 1188 0)"/>
                 <path d="M452 110C500 104 550 103 594 103S688 104 736 110C732 150 720 195 713 222Q707 250 686 250H502Q481 250 475 222C468 195 456 150 452 110Z" fill="url(#touchColor)" stroke="#3a3c44"/>
-                <path d="M466 116C510 111 550 110 594 110S678 111 722 116C716 160 704 205 698 226Q694 242 682 242H506Q494 242 490 226C484 205 472 160 466 116Z" fill="url(#touchMarks)" mask="url(#touchFade)"/>
+                <rect x="474" y="116" width="240" height="112" fill="url(#ledDots)"/>
                 <rect x="586" y="236" width="16" height="3.5" rx="1.75" fill="#f4f5f8"/>
                 <use href="#dpadKey"/><use href="#dpadKey" transform="rotate(90 374 218.5)"/><use href="#dpadKey" transform="rotate(180 374 218.5)"/><use href="#dpadKey" transform="rotate(270 374 218.5)"/>
                 <use href="#faceButton" x="813" y="166"/><use href="#faceButton" x="865" y="218"/><use href="#faceButton" x="813" y="270"/><use href="#faceButton" x="761" y="218"/>
@@ -368,6 +363,16 @@ html:has(.full) { overflow: hidden; }
                 <circle cx="594" cy="312" r="17" fill="url(#buttonColor)" stroke="#3b3d47"/>
                 <rect x="578" y="349" width="32" height="8" rx="4" fill="#24262d" stroke="#565966"/>
             </svg>
+            <!-- 밝기만 바뀌는 빛을 따로 겹쳐, 숨 쉴 때마다 컨트롤러 그림을 다시 그리지 않게 한다. -->
+            <svg id="lights" viewBox="236 80 716 476" aria-hidden="true">
+                <defs>
+                    <filter id="halo" x="-400%" y="-40%" width="900%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
+                    <g id="lightSide"><use href="#lightBar" filter="url(#halo)"/><use href="#lightBar" filter="url(#halo)"/><use href="#lightBar" filter="url(#glow)"/><path d="M446 101C450 135 463 185 466.5 210C468 228 463 238 456 245" fill="none" stroke="#dfe5ff" stroke-width="2.5" stroke-linecap="round"/></g>
+                </defs>
+                <use href="#lightSide"/><use href="#lightSide" transform="matrix(-1 0 0 1 1188 0)"/>
+                <rect x="586" y="236" width="16" height="3.5" rx="1.75" fill="#ffffff"/>
+            </svg>
+            <canvas id="led" aria-hidden="true"></canvas>
             <div class="stick">
                 <div class="pad" data-x="yaw" data-y="throttle"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="99" fill="url(#rubberColor)"/><circle cx="100" cy="100" r="91" fill="none" stroke="#3b3e49" stroke-width="1.5"/><circle cx="100" cy="100" r="85" fill="none" stroke="#07080b" stroke-width="3"/><g><circle cx="100" cy="100" r="79" fill="url(#capColor)" stroke="#484c57"/><circle cx="100" cy="100" r="57" fill="url(#dishColor)"/></g></svg></div>
                 <p><span>스로틀</span><b id="throttle">0</b></p>
@@ -414,6 +419,34 @@ const TERMINALS = {
     esp32: { name: "ESP32", prompt: "esp32> ", lines: [] },
     controller: { name: "Jetson", prompt: "jetson$ ", lines: [] },
 };
+// 컨트롤러 터치패드에 그리는 LED 전광판. 글자와 드론은 점 하나를 한 칸으로 그린다.
+const LED_COLUMNS = 60;
+const LED_ROWS = 28;
+const LED_DOT_PX = 12;
+const LED_FRAME_MS = 33;
+const LED_LOGO = [
+    "##...##......#####................................",
+    "##..##.......######...............................",
+    "##.##........##..###..............................",
+    "####.........##...##.##.##..#####..##.###...#####.",
+    "###..........##...##.#####.#######.#######.##...##",
+    "###.....####.##...##.###...##...##.###..##.##...##",
+    "####....####.##...##.##....##...##.##...##.#######",
+    "##.##........##...##.##....##...##.##...##.##.....",
+    "##..##.......##..###.##....##...##.##...##.##.....",
+    "##...##......######..##....#######.##...##.##...##",
+    "##...##......#####...##.....#####..##...##..#####.",
+];
+const LED_DRONE = [
+    "...#...#####...#...",
+    "...#############...",
+    "....###########....",
+    ".......#.#.#.......",
+    "......#.....#......",
+    ".....###...###.....",
+];
+const LED_PROPELLERS = ["#######.....#######", "..###.........###.."];
+const LED_LOOP_MS = 13400;
 let previous = null;
 let view = {};
 let toastTimer = 0;
@@ -817,6 +850,121 @@ function onPadUp(event) {
     setAxes({ [pad.dataset.x]: 0, [pad.dataset.y]: 0 });
 }
 
+function makeLedDot(color, glow) {
+    const dot = document.createElement("canvas");
+    dot.width = dot.height = LED_DOT_PX * 3;
+    const context = dot.getContext("2d");
+    const center = dot.width / 2;
+    const light = context.createRadialGradient(center, center, 0, center, center, center);
+    light.addColorStop(0, glow);
+    light.addColorStop(1, "transparent");
+    context.fillStyle = light;
+    context.fillRect(0, 0, dot.width, dot.height);
+    context.fillStyle = color;
+    context.beginPath();
+    context.arc(center, center, LED_DOT_PX * 0.36, 0, Math.PI * 2);
+    context.fill();
+    return dot;
+}
+
+// time(ms)에 켜져 있을 점을 light(column, row, 밝기 0~1)로 켠다.
+function drawLedScene(time, light) {
+    const logoLeft = Math.floor((LED_COLUMNS - LED_LOGO[0].length) / 2);
+    const drawSprite = (rows, left, top, brightness) => rows.forEach((row, y) => [...row].forEach((cell, x) => {
+        if (cell === "#") {
+            light(left + x, top + y, brightness(left + x, y));
+        }
+    }));
+    const drawDrone = (left, top) => {
+        drawSprite([LED_PROPELLERS[Math.floor(time / 70) % 2]], left, top, () => 0.7);
+        drawSprite(LED_DRONE, left, top + 1, () => 1);
+    };
+    // 글자는 end 앞까지만 보여준다. 빛줄기가 비스듬히 지나가는 곳은 더 밝다.
+    const drawLogo = (end, shine) => drawSprite(LED_LOGO, logoLeft, 8, (x, y) => x >= end ? 0 : Math.abs(x + y - shine) < 4 ? 1 : 0.8);
+    const bob = Math.round(Math.sin(time / 260));
+
+    if (time < 2600) {
+        const left = Math.round(-19 + time / 2600 * 80);
+        drawLogo(left, -9);
+        drawDrone(left, 9 + bob);
+    } else if (time < 5800) {
+        const elapsed = time - 2600;
+        drawLogo(LED_COLUMNS, elapsed % 1600 / 1600 * 100 - 10);
+        const reach = Math.min(25, elapsed / 24);
+        for (let x = 0; x < reach; ++x) {
+            light(29 - x, 23, 0.8 - x * 0.025);
+            light(30 + x, 23, 0.8 - x * 0.025);
+        }
+    } else if (time < 8400) {
+        const left = Math.round(61 - (time - 5800) / 2600 * 81);
+        drawLogo(left, -9);
+        drawDrone(left, 9 + bob);
+    } else {
+        const rise = Math.min(1, (time - 8400) / 1200);
+        const leave = Math.max(0, (time - 12400) / 700);
+        const top = Math.round(29 - 19 * (1 - (1 - rise) ** 3) - 22 * leave ** 2);
+        if (rise === 1 && leave === 0) {
+            // 드론 양옆으로 신호가 퍼져 나간다.
+            for (let y = 0; y < LED_ROWS; ++y) {
+                for (let x = 0; x < LED_COLUMNS; ++x) {
+                    const side = Math.abs(x - 29.5);
+                    const distance = Math.hypot(side, y - 13.5);
+                    const wave = (distance - time / 60 + 400) % 8;
+                    if (distance > 13 && Math.abs(y - 13.5) < side * 0.6 && wave < 1.2) {
+                        light(x, y, 0.85 - (distance - 13) * 0.035);
+                    }
+                }
+            }
+        }
+        drawDrone(20, top + (rise === 1 ? bob : 0));
+    }
+}
+
+function initLed() {
+    const canvas = document.getElementById("led");
+    const context = canvas.getContext("2d");
+    const blueDot = makeLedDot("#7b95ff", "rgba(60, 90, 255, 0.5)");
+    const whiteDot = makeLedDot("#eef2ff", "rgba(110, 140, 255, 0.6)");
+    const levels = new Float32Array(LED_COLUMNS * LED_ROWS);
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let lastFrame = -LED_FRAME_MS;
+    let startTime = null;
+    canvas.width = LED_COLUMNS * LED_DOT_PX;
+    canvas.height = LED_ROWS * LED_DOT_PX;
+
+    const drawFrame = (now) => {
+        requestAnimationFrame(drawFrame);
+        if (now - lastFrame < LED_FRAME_MS) {
+            return;
+        }
+        lastFrame = now;
+        // 다른 화면이나 모바일 모드에서는 그리지 않고, 돌아오면 처음부터 재생한다.
+        if (canvas.getClientRects().length === 0) {
+            startTime = null;
+            return;
+        }
+        startTime ??= now;
+        // 움직임을 줄이도록 설정한 기기에는 글자가 다 켜진 장면만 보여준다.
+        const time = reducedMotion.matches ? 4000 : (now - startTime) % LED_LOOP_MS;
+        // 꺼진 점은 바로 사라지지 않고 잔상을 남긴다.
+        levels.forEach((level, index) => { levels[index] = level * 0.72; });
+        drawLedScene(time, (x, y, brightness) => {
+            if (x >= 0 && x < LED_COLUMNS && y >= 0 && y < LED_ROWS) {
+                levels[y * LED_COLUMNS + x] = Math.max(levels[y * LED_COLUMNS + x], brightness);
+            }
+        });
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        levels.forEach((level, index) => {
+            if (level < 0.05) {
+                return;
+            }
+            context.globalAlpha = Math.min(1, level * 1.2);
+            context.drawImage(level > 0.9 ? whiteDot : blueDot, (index % LED_COLUMNS - 1) * LED_DOT_PX, (Math.floor(index / LED_COLUMNS) - 1) * LED_DOT_PX);
+        });
+    };
+    requestAnimationFrame(drawFrame);
+}
+
 function setFull(isFull) {
     remote.classList.toggle("full", isFull);
     document.getElementById("fullButton").setAttribute("aria-label", isFull ? "전체화면 나가기" : "전체화면");
@@ -961,6 +1109,7 @@ async function refresh() {
     setTimeout(refresh, REFRESH_MS);
 }
 initRemote();
+initLed();
 Object.keys(TERMINALS).forEach((device) => writeTerminal(device, "장치와 연결하는 기능은 준비 중입니다. 입력한 명령은 화면에만 표시됩니다."));
 document.querySelector("#terminal form").addEventListener("submit", onTerminalSubmit);
 window.addEventListener("hashchange", showView);
