@@ -11,7 +11,7 @@
     --page: #f4f6fa;
     --surface: #ffffff;
     --ink: #191919;
-    --ink-2: #5f6673;
+    --ink-2: #5a616e;
     --on-accent: #ffffff;
     --border: rgba(11, 11, 11, 0.10);
     --good: #0aac23;
@@ -24,6 +24,8 @@
     /* 끝에서 살짝 지나쳤다 돌아와 탁 붙는 느낌을 준다. */
     --snap: 450ms cubic-bezier(0.3, 1.35, 0.5, 1);
     --smooth: 260ms cubic-bezier(0.2, 0, 0, 1);
+    /* 놓은 스틱이 용수철처럼 가운데로 튕겨 돌아온다. */
+    --spring: 200ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 @media (prefers-color-scheme: dark) {
     :root {
@@ -42,13 +44,17 @@
 * { box-sizing: border-box; }
 /* 탭마다 높이가 달라 스크롤바가 생기거나 사라져도 화면이 좌우로 밀리지 않게 한다. */
 html { scrollbar-gutter: stable; }
-body { --accent: var(--all); margin: 0; background: color-mix(in srgb, var(--accent) 5%, var(--page)); color: var(--ink); font: 16px/1.5 system-ui, "Noto Sans KR", sans-serif; transition: background-color var(--smooth); }
+body { --accent: var(--all); --back: var(--page); --tint: 12%; margin: 0; background: color-mix(in srgb, var(--accent) var(--tint), var(--back)); color: var(--ink); font: 16px/1.5 system-ui, "Noto Sans KR", sans-serif; transition: background-color var(--smooth); }
 body[data-device="stm32"] { --accent: var(--stm32); }
 body[data-device="esp32"] { --accent: var(--esp32); }
 body[data-device="controller"] { --accent: var(--controller); }
+/* 탭바가 없는 드론 조종은 장치 색을 입히지 않고 흰 바탕으로 둔다. */
+body:not([data-device]) { --back: var(--surface); --tint: 0%; }
 main { max-width: 960px; margin: 0 auto; padding: 16px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
+/* 상단 바와 메뉴는 탭과 상관없이 흰 바탕에 파란색을 유지한다. */
+body > header, #menu { --accent: var(--all); }
 header { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 44px minmax(0, 1fr) 88px; align-items: center; gap: 4px; height: var(--bar-height); padding: 0 8px; background: var(--surface); border-bottom: 1px solid var(--border); }
 h1 { margin: 0; font-size: 16px; white-space: nowrap; }
 #state { font-size: 14px; white-space: nowrap; }
@@ -69,13 +75,14 @@ h1 { margin: 0; font-size: 16px; white-space: nowrap; }
 .menuOpen { overflow: hidden; }
 .menuOpen #backdrop { opacity: 1; visibility: visible; }
 .menuOpen #menu { transform: none; visibility: visible; }
-#menu a { display: block; height: 48px; padding: 0 16px; border-radius: 8px; color: var(--ink); line-height: 48px; text-decoration: none; transition: background-color var(--smooth); }
+#menu a { display: block; height: 48px; padding: 0 16px; border-radius: 8px; color: var(--ink); line-height: 48px; text-decoration: none; transition: background-color var(--smooth), color var(--smooth); }
 #menu a:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
-#menu a[aria-current] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 600; }
+#menu a[aria-current] { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); font-weight: 600; }
 
 #tabs { --count: 4; --index: 0; position: relative; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); margin-bottom: 16px; border-bottom: 1px solid var(--border); }
 #tabs a { height: 44px; line-height: 44px; color: var(--ink-2); font-size: 13px; text-align: center; text-decoration: none; white-space: nowrap; transition: color var(--smooth); }
-#tabs a[aria-current] { color: var(--accent); }
+/* 색을 입힌 배경 위에서도 글자가 또렷하게 조금 진하게 쓴다. */
+#tabs a[aria-current] { color: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
 #tabs[hidden], #tabs a[hidden] { display: none; }
 #tabs::after { content: ""; position: absolute; bottom: -1px; left: 0; width: calc(100% / var(--count)); height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); transform: translateX(calc(var(--index) * 100%)); transition: transform var(--snap), width var(--snap), background-color var(--smooth); }
 
@@ -123,15 +130,31 @@ dd.value.small { font-size: 17px; }
 #fullButton .exit, .full #fullButton .enter, #rotateHint { display: none; }
 .full #fullButton .exit { display: inline; }
 .sticks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.stick, #keys { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
-.pad { position: relative; aspect-ratio: 1; max-width: 240px; margin: 0 auto 12px; border: 2px solid var(--border); border-radius: 50%; background: color-mix(in srgb, var(--accent) 6%, transparent); }
-/* 손잡이는 판의 40% 크기라, 자기 크기의 75%를 움직이면 판의 끝에 닿는다. */
-.pad span { --x: 0; --y: 0; position: absolute; top: 50%; left: 50%; width: 40%; height: 40%; border-radius: 50%; background: var(--accent); transform: translate(calc(-50% + var(--x) * 75%), calc(-50% - var(--y) * 75%)); transition: transform 120ms ease-out, background-color var(--smooth); }
+.stick, #keys, #remote:not(.mobile) .sticks { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.pad { --x: 0; --y: 0; --cap: 60%; --travel: 41.67%; position: relative; aspect-ratio: 1; max-width: 280px; margin: 0 auto 12px; border-radius: 50%; background: radial-gradient(circle closest-side, #050608 55%, #12141a 80%, #2a2d37); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); transition: box-shadow 120ms; }
+.pad.edge { box-shadow: 0 0 0 3px var(--accent), 0 0 18px var(--accent); }
+/* 기둥은 손잡이보다 덜 움직여 스틱이 기울어진 것처럼 보인다. */
+.pad::before { content: ""; position: absolute; inset: 27%; border-radius: 50%; background: radial-gradient(circle closest-side, #2b2e37, #0e0f14); transform: translate(calc(var(--x) * 26%), calc(var(--y) * -26%)); transition: transform var(--spring); }
+/* 손잡이가 판 크기의 25%(60% x 41.67%)를 움직인다. onPadMove()의 이동 거리와 같아야 손가락을 따라간다. */
+.pad svg { position: absolute; top: 50%; left: 50%; width: var(--cap); height: var(--cap); border-radius: 50%; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6); transform: translate(calc(-50% + var(--x) * var(--travel)), calc(-50% - var(--y) * var(--travel))); transition: transform var(--spring); }
+.pad svg g { transform: translate(calc(var(--x) * 5px), calc(var(--y) * -5px)); }
 .mobile .pad { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .mobile .pad.dragging { cursor: grabbing; }
-.pad.dragging span { transition: none; }
+.pad.dragging::before, .pad.dragging svg { transition: none; }
 .stick p { display: flex; justify-content: space-between; margin: 0; font-size: 14px; line-height: 24px; font-variant-numeric: tabular-nums; }
 .stick p span { color: var(--ink-2); }
+/* PC에서는 컨트롤러 그림의 스틱 자리에 판을 겹쳐 놓는다. 위치는 그림(716x476) 안의 비율이다. */
+#gamepad { grid-column: 1 / -1; display: block; width: 100%; max-width: 640px; margin: 0 auto; }
+.mobile #gamepad { display: none; }
+#shapes { position: absolute; width: 0; height: 0; }
+#remote:not(.mobile) .sticks { position: relative; grid-template-columns: repeat(2, minmax(0, 296px)); justify-content: center; gap: 0 24px; }
+#remote:not(.mobile) .stick { display: contents; }
+#remote:not(.mobile) .pad { --cap: 84%; --travel: 15%; position: absolute; grid-area: 1 / 1 / 2 / 3; top: 38.17%; left: 26.77%; width: 15.08%; margin: 0; box-shadow: 0 0 0 1px #565966; }
+#remote:not(.mobile) .stick:last-child .pad { left: 58.16%; }
+#remote:not(.mobile) .stick p { grid-column: 1; }
+#remote:not(.mobile) .stick:last-child p { grid-column: 2; }
+#remote:not(.mobile) .stick p:nth-of-type(1) { grid-row: 2; }
+#remote:not(.mobile) .stick p:nth-of-type(2) { grid-row: 3; }
 #keys { margin-top: 12px; }
 .mobile #keys { display: none; }
 #keys header { all: unset; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
@@ -142,7 +165,7 @@ dd.value.small { font-size: 17px; }
 #keys button.pressed, #keys button.waiting { background: var(--accent); color: var(--on-accent); }
 
 html:has(.full) { overflow: hidden; }
-#remote.full { position: fixed; inset: 0; z-index: 4; display: grid; grid-template-rows: 44px minmax(0, 1fr); gap: 8px; padding: 8px; background: var(--page); }
+#remote.full { position: fixed; inset: 0; z-index: 4; display: grid; grid-template-rows: 44px minmax(0, 1fr); gap: 8px; padding: 8px; background: color-mix(in srgb, var(--accent) var(--tint), var(--back)); }
 .full .remoteBar { flex-wrap: nowrap; margin: 0; }
 .full #modeSwitch { display: none; }
 .full .remoteBar p { white-space: nowrap; }
@@ -195,7 +218,7 @@ html:has(.full) { overflow: hidden; }
 }
 </style>
 </head>
-<body>
+<body data-device="all">
 <header>
     <button id="menuButton" type="button" aria-label="메뉴" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     <h1>K-Drone 관제 서버</h1>
@@ -268,13 +291,90 @@ html:has(.full) { overflow: hidden; }
             <p id="rotateHint">폰을 가로로 돌려 주세요</p>
         </div>
         <div class="sticks">
+            <!-- 스틱도 쓰는 색이라, 모바일에서 숨기는 컨트롤러 그림과 따로 둔다. -->
+            <svg id="shapes" aria-hidden="true">
+                <defs>
+                    <linearGradient id="rubberColor" x2="0" y2="1"><stop stop-color="#2c2f38"/><stop offset="1" stop-color="#0c0d11"/></linearGradient>
+                    <linearGradient id="capColor" x2="0" y2="1"><stop stop-color="#3b3f48"/><stop offset="1" stop-color="#22252b"/></linearGradient>
+                    <radialGradient id="dishColor" cy="0.62" r="0.62"><stop stop-color="#363a42"/><stop offset="0.7" stop-color="#282b31"/><stop offset="1" stop-color="#1f2227"/></radialGradient>
+                </defs>
+            </svg>
+            <svg id="gamepad" viewBox="236 80 716 476" aria-hidden="true">
+                <defs>
+                    <linearGradient id="shellColor" x2="0" y2="1"><stop stop-color="#e6e9f0"/><stop offset="0.5" stop-color="#d6d9e1"/><stop offset="1" stop-color="#b1b4bf"/></linearGradient>
+                    <linearGradient id="shellShade"><stop stop-color="#ffffff" stop-opacity="0.25"/><stop offset="0.35" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#6a6e80" stop-opacity="0.22"/></linearGradient>
+                    <linearGradient id="gripColor" x2="0" y2="1"><stop stop-color="#8f909b"/><stop offset="1" stop-color="#a5a6b1"/></linearGradient>
+                    <linearGradient id="moduleColor" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="550"><stop stop-color="#08090c"/><stop offset="0.35" stop-color="#1a1b23"/><stop offset="0.55" stop-color="#0f1017"/><stop offset="0.68" stop-color="#2d2e37"/><stop offset="0.8" stop-color="#101118"/><stop offset="1" stop-color="#3a3b45"/></linearGradient>
+                    <linearGradient id="touchColor" x2="0" y2="1"><stop stop-color="#26272b"/><stop offset="0.5" stop-color="#17181a"/><stop offset="1" stop-color="#111214"/></linearGradient>
+                    <linearGradient id="lightColor" x2="0" y2="1"><stop stop-color="#7d8dff"/><stop offset="0.6" stop-color="#2f49ff"/><stop offset="1" stop-color="#6f80ff"/></linearGradient>
+                    <linearGradient id="buttonColor" x2="0" y2="1"><stop stop-color="#2d2f32"/><stop offset="1" stop-color="#17181a"/></linearGradient>
+                    <linearGradient id="fadeColor" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0.12"/></linearGradient>
+                    <!-- 고운 잡티를 얹어 번들거리지 않는 무광 플라스틱처럼 보이게 한다. -->
+                    <filter id="matte"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/><feColorMatrix values="0 0 0 0 0.3  0 0 0 0 0.32  0 0 0 0 0.4  0.4 0 0 0 -0.14"/><feComposite in2="SourceAlpha" operator="in" result="grain"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="grain"/></feMerge></filter>
+                    <filter id="coarse"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2"/><feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0 0.26  1.4 0 0 0 -0.45"/><feComposite in2="SourceAlpha" operator="in" result="grain"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="grain"/></feMerge></filter>
+                    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+                    <filter id="glow" x="-150%" y="-20%" width="400%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+                    <pattern id="touchMarks" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="translate(462 112)">
+                        <g fill="none" stroke="#a7a9ae" stroke-width="0.8">
+                            <path id="markRow" d="M3.5 7.5L5.5 3.5L7.5 7.5ZM25.5 3.5H29.5V7.5H25.5ZM36.5 3.5L40.5 7.5M40.5 3.5L36.5 7.5M14.5 5.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0"/>
+                            <use href="#markRow" x="11" y="11"/><use href="#markRow" x="-33" y="11"/>
+                            <use href="#markRow" x="22" y="22"/><use href="#markRow" x="-22" y="22"/>
+                            <use href="#markRow" x="33" y="33"/><use href="#markRow" x="-11" y="33"/>
+                        </g>
+                    </pattern>
+                    <mask id="touchFade"><rect x="440" y="100" width="308" height="152" fill="url(#fadeColor)"/></mask>
+                    <g id="dpadKey">
+                        <path d="M363 158H385Q396 159 396 171L394 188Q393 192 390 195L379 207Q374 211 369 207L358 195Q355 192 354 188L352 171Q352 159 363 158Z" fill="#33363a" stroke="#6a6d73"/>
+                        <path d="M364.5 162H383.5Q392 163 392 171L390 186Q389.5 190 387 192L377 202.5Q374 205 371 202.5L361 192Q358.5 190 358 186L356 171Q356 163 364.5 162Z" fill="url(#buttonColor)" stroke="#0a0b0c"/>
+                        <path d="M368.5 179L374 172.5L379.5 179Z" fill="#aeb0b4"/>
+                    </g>
+                    <g id="faceButton"><circle r="23" fill="#111214" stroke="#8b8d95"/><circle r="20.5" fill="url(#buttonColor)"/></g>
+                    <g id="gamepadPaddle">
+                        <path d="M455 389H509L505 408Q503 417 494 417H471Q463 417 461 408Z" fill="#0b0c11" stroke="#30333d"/>
+                        <path d="M459 395H506M460 400H505M461 405H504M463 410H502" stroke="#2f323c" stroke-width="1.5"/>
+                    </g>
+                    <g id="gamepadHalf">
+                        <path d="M326 122L328 107C345 92 375 84 394 84Q412 84 420 88L424 106Z" fill="#101218"/>
+                        <path d="M329 107C346 92 375 85 394 85Q410 85 418 89C385 92 352 98 329 107Z" fill="#30343b"/>
+                        <path d="M408 402C392 440 378 500 348 530Q336 545 322 550C318 500 330 440 392 398Z" fill="url(#gripColor)" filter="url(#coarse)"/>
+                        <path d="M594.5 91C540 90 480 94 424 101L430 250C370 300 315 400 300 540L312 552L323 549C328 510 345 465 375 430C392 409 410 399 446 398H594.5Z" fill="url(#moduleColor)"/>
+                        <path d="M362 402L376 429" stroke="#05060a" stroke-width="1.5"/>
+                        <g fill="none" stroke-linecap="round" filter="url(#soft)">
+                            <path d="M455 252C480 243 515 250 538 288" stroke="#8d8fa0" stroke-width="7" opacity="0.55"/>
+                            <path d="M425 292C416 310 414 325 419 336" stroke="#c9cbd8" stroke-width="5" opacity="0.6"/>
+                            <path d="M541 296Q546 306 548 318" stroke="#c9cbd8" stroke-width="3" opacity="0.6"/>
+                        </g>
+                        <path d="M318 118C272 200 240 320 240 410C240 480 262 550 312 552C316 500 345 425 360 390C385 340 410 298 452 247C464 232 467 218 464 204L446 118C443 106 434 100 420 101C385 104 345 110 318 118Z" fill="url(#shellColor)" filter="url(#matte)"/>
+                        <path d="M318 118C272 200 240 320 240 410C240 480 262 550 312 552C316 500 345 425 360 390C385 340 410 298 452 247C464 232 467 218 464 204L446 118C443 106 434 100 420 101C385 104 345 110 318 118Z" fill="url(#shellShade)"/>
+                        <path id="lightBar" d="M442 98H450C453 135 466 185 469 212C470 232 463 242 452 249C463 234 467 220 464 204L446 118Z" fill="url(#lightColor)"/>
+                        <use href="#lightBar" filter="url(#glow)" opacity="0.7"/>
+                        <rect x="420.5" y="126" width="17" height="32" rx="8.5" transform="rotate(-8 429 142)" fill="#dfe2ea" stroke="#3a3b42" stroke-width="1.3"/>
+                    </g>
+                </defs>
+                <use href="#gamepadHalf"/>
+                <use href="#gamepadHalf" transform="matrix(-1 0 0 1 1188 0)"/>
+                <path d="M400 398C430 384 520 391 594 391S758 384 788 398" fill="none" stroke="#777988" stroke-width="7" stroke-linecap="round" opacity="0.6" filter="url(#soft)"/>
+                <use href="#gamepadPaddle"/><use href="#gamepadPaddle" transform="matrix(-1 0 0 1 1188 0)"/>
+                <path d="M452 110C500 104 550 103 594 103S688 104 736 110C732 150 720 195 713 222Q707 250 686 250H502Q481 250 475 222C468 195 456 150 452 110Z" fill="url(#touchColor)" stroke="#3a3c44"/>
+                <path d="M466 116C510 111 550 110 594 110S678 111 722 116C716 160 704 205 698 226Q694 242 682 242H506Q494 242 490 226C484 205 472 160 466 116Z" fill="url(#touchMarks)" mask="url(#touchFade)"/>
+                <rect x="586" y="236" width="16" height="3.5" rx="1.75" fill="#f4f5f8"/>
+                <use href="#dpadKey"/><use href="#dpadKey" transform="rotate(90 374 218.5)"/><use href="#dpadKey" transform="rotate(180 374 218.5)"/><use href="#dpadKey" transform="rotate(270 374 218.5)"/>
+                <use href="#faceButton" x="813" y="166"/><use href="#faceButton" x="865" y="218"/><use href="#faceButton" x="813" y="270"/><use href="#faceButton" x="761" y="218"/>
+                <g fill="none" stroke="#a3a5ab" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+                    <path d="M813 151L827.5 176H798.5ZM749.5 206.5H772.5V229.5H749.5ZM802 259L824 281M824 259L802 281"/><circle cx="865" cy="218" r="14"/>
+                </g>
+                <path d="M427 113V120M420.5 115L423.5 121M433.5 115L430.5 121M756 113H766M756 117H766M756 121H766" stroke="#8d9099" stroke-width="1.2"/>
+                <g fill="#020304" stroke="#33353f"><circle cx="568" cy="264" r="4.5"/><circle cx="581" cy="264" r="4.5"/><circle cx="594" cy="264" r="4.5"/><circle cx="607" cy="264" r="4.5"/><circle cx="620" cy="264" r="4.5"/><circle cx="574.5" cy="275" r="4.5"/><circle cx="587.5" cy="275" r="4.5"/><circle cx="600.5" cy="275" r="4.5"/><circle cx="613.5" cy="275" r="4.5"/></g>
+                <circle cx="594" cy="312" r="17" fill="url(#buttonColor)" stroke="#3b3d47"/>
+                <rect x="578" y="349" width="32" height="8" rx="4" fill="#24262d" stroke="#565966"/>
+            </svg>
             <div class="stick">
-                <div class="pad" data-x="yaw" data-y="throttle"><span></span></div>
+                <div class="pad" data-x="yaw" data-y="throttle"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="99" fill="url(#rubberColor)"/><circle cx="100" cy="100" r="91" fill="none" stroke="#3b3e49" stroke-width="1.5"/><circle cx="100" cy="100" r="85" fill="none" stroke="#07080b" stroke-width="3"/><g><circle cx="100" cy="100" r="79" fill="url(#capColor)" stroke="#484c57"/><circle cx="100" cy="100" r="57" fill="url(#dishColor)"/></g></svg></div>
                 <p><span>스로틀</span><b id="throttle">0</b></p>
                 <p><span>요 (회전)</span><b id="yaw">0</b></p>
             </div>
             <div class="stick">
-                <div class="pad" data-x="roll" data-y="pitch"><span></span></div>
+                <div class="pad" data-x="roll" data-y="pitch"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="99" fill="url(#rubberColor)"/><circle cx="100" cy="100" r="91" fill="none" stroke="#3b3e49" stroke-width="1.5"/><circle cx="100" cy="100" r="85" fill="none" stroke="#07080b" stroke-width="3"/><g><circle cx="100" cy="100" r="79" fill="url(#capColor)" stroke="#484c57"/><circle cx="100" cy="100" r="57" fill="url(#dishColor)"/></g></svg></div>
                 <p><span>피치 (앞뒤)</span><b id="pitch">0</b></p>
                 <p><span>롤 (좌우)</span><b id="roll">0</b></p>
             </div>
@@ -303,11 +403,11 @@ const TIMEOUT_MS = 3000;
 const TOAST_MS = 3000;
 // Pi5-FileServer는 빌드를 저장소 이름별로 보관한다.
 const PROJECTS = { stm32: "STM32-Firmware", esp32: "ESP32-Firmware", controller: "Jetson-ControllerUI" };
-// 화면마다 탭바에 보여줄 장치. 드론 조종은 탭바를 쓰지 않는다.
+// 화면마다 탭바에 보여줄 장치. 드론 조종은 탭바가 없어, 나갈 때 앞에서 보던 장치로 돌아가지 않고 첫 탭부터 연다.
 const PAGE_DEVICES = {
     control: ["all", "stm32", "esp32", "controller"],
     ota: ["stm32", "esp32", "controller"],
-    remote: ["all", "stm32", "esp32", "controller"],
+    remote: ["all"],
     terminal: ["esp32", "controller"],
 };
 const TERMINALS = {
@@ -396,7 +496,11 @@ function showView() {
     document.querySelectorAll("section").forEach((section) => {
         section.hidden = section.dataset.view !== (page === "control" ? `control/${device}` : page);
     });
-    document.body.dataset.device = device;
+    if (page === "remote") {
+        delete document.body.dataset.device;
+    } else {
+        document.body.dataset.device = device;
+    }
     if (page !== "remote" && remote.classList.contains("full")) {
         exitFull();
     }
@@ -590,8 +694,8 @@ function setAxes(changed) {
     Object.assign(axes, changed);
     Object.entries(axes).forEach(([axis, value]) => show(axis, Math.round(value * 100)));
     document.querySelectorAll(".pad").forEach((pad) => {
-        pad.firstElementChild.style.setProperty("--x", axes[pad.dataset.x]);
-        pad.firstElementChild.style.setProperty("--y", axes[pad.dataset.y]);
+        pad.style.setProperty("--x", axes[pad.dataset.x]);
+        pad.style.setProperty("--y", axes[pad.dataset.y]);
     });
 }
 
@@ -601,7 +705,7 @@ function resetInput() {
     waitingAction = null;
     document.querySelectorAll(".pad").forEach((pad) => {
         delete pad.dataset.pointer;
-        pad.classList.remove("dragging");
+        pad.classList.remove("dragging", "edge");
     });
     setAxes({ throttle: 0, yaw: 0, pitch: 0, roll: 0 });
     showKeys();
@@ -683,10 +787,12 @@ function onPadMove(event) {
         return;
     }
     const area = pad.getBoundingClientRect();
-    const reach = area.width * 0.3;
+    const reach = area.width * 0.25;
     const x = (event.clientX - area.left - area.width / 2) / reach;
     const y = (area.top + area.height / 2 - event.clientY) / reach;
-    const length = Math.max(1, Math.hypot(x, y));
+    const distance = Math.hypot(x, y);
+    const length = Math.max(1, distance);
+    pad.classList.toggle("edge", distance >= 1);
     setAxes({ [pad.dataset.x]: x / length, [pad.dataset.y]: y / length });
 }
 
@@ -707,7 +813,7 @@ function onPadUp(event) {
         return;
     }
     delete pad.dataset.pointer;
-    pad.classList.remove("dragging");
+    pad.classList.remove("dragging", "edge");
     setAxes({ [pad.dataset.x]: 0, [pad.dataset.y]: 0 });
 }
 
