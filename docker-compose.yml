@@ -19,6 +19,8 @@ services:
       - ./logs:/app/logs
       # 다시 빌드하지 않고 make restart만으로 설정을 바꿀 수 있게 한다.
       - ./config.yaml:/app/config.yaml:ro
+      # 서버가 요청마다 페이지를 읽으므로, 화면은 고치고 새로고침만 하면 바뀐다.
+      - ./Web:/app/Web:ro
     ports:
       # config.yaml의 drone.port, web.port와 같아야 한다.
       - "9000:9000/udp"
