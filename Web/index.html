@@ -179,8 +179,13 @@ html:has(.full) { overflow: hidden; }
 
 /* 터미널은 밝은 테마에서도 어둡게 둔다. 높이는 상단 바와 탭바를 뺀 나머지로 고정해 글이 쌓여도 입력 줄이 밀리지 않는다. */
 #terminal { color-scheme: dark; --prompt: color-mix(in srgb, var(--accent) 55%, #ffffff); display: grid; grid-template-rows: 40px minmax(0, 1fr) 52px; height: max(300px, calc(100dvh - 149px)); overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #11151c; color: #e4e8ee; font-family: ui-monospace, "Cascadia Mono", Consolas, "Noto Sans Mono CJK KR", monospace; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); }
-#terminalTitle { padding: 0 16px; background: #1c222c; color: #a3adba; font-size: 13px; line-height: 40px; }
-#terminalTitle::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 50px; border-radius: 50%; background: #ff5f57; box-shadow: 18px 0 #febc2e, 36px 0 #28c840; vertical-align: -1px; }
+#terminalTitle { display: flex; align-items: center; padding: 0 8px 0 16px; background: #1c222c; color: #a3adba; font-size: 13px; line-height: 40px; }
+#terminalTitle::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 50px; border-radius: 50%; background: #ff5f57; box-shadow: 18px 0 #febc2e, 36px 0 #28c840; }
+#terminalClear { display: flex; align-items: center; gap: 6px; height: 32px; margin-left: auto; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background-color var(--smooth), color var(--smooth), opacity var(--smooth); }
+#terminalClear:hover:enabled { background: #2a313d; color: #e4e8ee; }
+#terminalClear:active:enabled { transform: scale(0.95); }
+#terminalClear:disabled { opacity: 0.4; cursor: default; }
+#terminalClear svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #terminalLog { padding: 12px 16px; overflow-y: auto; font-size: 14px; line-height: 22px; overflow-wrap: anywhere; white-space: pre-wrap; }
 #terminalLog p { margin: 0; color: #a3adba; }
 #terminalLog p.command { color: #e4e8ee; }
@@ -190,7 +195,7 @@ html:has(.full) { overflow: hidden; }
 /* 16px보다 작으면 아이폰이 입력할 때 화면을 확대한다. */
 #terminalInput { height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; caret-color: var(--prompt); font: inherit; font-size: 16px; }
 #terminal form:focus-within { border-top-color: var(--prompt); }
-#terminal button { height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--prompt); color: #11151c; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+#terminal form button { height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--prompt); color: #11151c; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 
 /* 화면 위에 띄워 다른 요소를 밀지 않는다. */
 #toast { position: fixed; bottom: 24px; left: 50%; z-index: 5; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 20px; border-radius: 10px; background: var(--ink); color: var(--page); font-size: 14px; text-align: center; word-break: keep-all; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); opacity: 0; visibility: hidden; transform: translate(-50%, 24px); transition: opacity var(--smooth), visibility var(--smooth), transform var(--snap); }
@@ -237,6 +242,7 @@ html:has(.full) { overflow: hidden; }
 </nav>
 <main>
     <nav id="tabs" aria-label="장치">
+        <a data-device="server">Control 서버</a>
         <a data-device="all">전체</a>
         <a data-device="stm32">STM32</a>
         <a data-device="esp32">ESP32</a>
@@ -386,7 +392,10 @@ html:has(.full) { overflow: hidden; }
     </section>
     <section data-view="terminal" hidden>
         <div id="terminal">
-            <div id="terminalTitle"></div>
+            <div id="terminalTitle">
+                <span id="terminalName"></span>
+                <button id="terminalClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>지우기</button>
+            </div>
             <div id="terminalLog" role="log" tabindex="0" aria-label="터미널 출력"></div>
             <form>
                 <label id="terminalPrompt" for="terminalInput"></label>
@@ -408,9 +417,10 @@ const PAGE_DEVICES = {
     control: ["all", "stm32", "esp32", "controller"],
     ota: ["stm32", "esp32", "controller"],
     remote: ["all"],
-    terminal: ["esp32", "controller"],
+    terminal: ["server", "esp32", "controller"],
 };
 const TERMINALS = {
+    server: { name: "Control 서버", prompt: "server> ", lines: [] },
     esp32: { name: "ESP32", prompt: "esp32> ", lines: [] },
     controller: { name: "Jetson", prompt: "jetson$ ", lines: [] },
 };
@@ -669,10 +679,11 @@ function addTerminalRow({ text, prompt }) {
 
 function showTerminal() {
     const { name, prompt, lines } = TERMINALS[view.device];
-    show("terminalTitle", `${name} 터미널`);
+    show("terminalName", `${name} 터미널`);
     show("terminalPrompt", prompt.trim());
     document.getElementById("terminalLog").replaceChildren();
     lines.forEach(addTerminalRow);
+    document.getElementById("terminalClear").disabled = lines.length === 0;
     // 다른 장치에 쓰던 명령을 잘못 보내지 않게 비운다.
     document.getElementById("terminalInput").value = "";
 }
@@ -683,7 +694,16 @@ function writeTerminal(device, text, prompt) {
     TERMINALS[device].lines.push(line);
     if (view.page === "terminal" && view.device === device) {
         addTerminalRow(line);
+        document.getElementById("terminalClear").disabled = false;
     }
+}
+
+// 지금 보는 장치의 기록만 지운다. 쓰던 명령은 남긴다.
+function clearTerminal() {
+    TERMINALS[view.device].lines.length = 0;
+    document.getElementById("terminalLog").replaceChildren();
+    document.getElementById("terminalClear").disabled = true;
+    document.getElementById("terminalInput").focus({ preventScroll: true });
 }
 
 function onTerminalSubmit(event) {
@@ -695,7 +715,7 @@ function onTerminalSubmit(event) {
         return;
     }
     writeTerminal(view.device, command, TERMINALS[view.device].prompt);
-    // TODO: 명령을 장치로 전송하고 응답을 표시. 서버와 장치에 아직 명령 패킷이 없다.
+    // TODO: 명령을 서버나 장치로 전송하고 응답을 표시. 서버와 장치에 아직 명령 패킷이 없다.
     writeTerminal(view.device, "아직 전송 기능이 없어 보내지 않았습니다.");
 }
 
@@ -1105,8 +1125,9 @@ async function refresh() {
 }
 initRemote();
 initLed();
-Object.keys(TERMINALS).forEach((device) => writeTerminal(device, "장치와 연결하는 기능은 준비 중입니다. 입력한 명령은 화면에만 표시됩니다."));
+Object.keys(TERMINALS).forEach((device) => writeTerminal(device, "연결하는 기능은 준비 중입니다. 입력한 명령은 화면에만 표시됩니다."));
 document.querySelector("#terminal form").addEventListener("submit", onTerminalSubmit);
+document.getElementById("terminalClear").addEventListener("click", clearTerminal);
 window.addEventListener("hashchange", showView);
 document.getElementById("menuButton").addEventListener("click", () => setMenu(!document.documentElement.classList.contains("menuOpen")));
 document.getElementById("backdrop").addEventListener("click", () => setMenu(false));
