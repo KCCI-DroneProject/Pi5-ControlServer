@@ -43,7 +43,8 @@ K_RELEASE_COMMAND(net, clients, "", "최근에 데이터를 보낸 드론과 브
     return true;
 }
 
-K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "드론 서버 설정을 바꾸고 다시 열기, 재시작하면 config.yaml 값으로 돌아감")
+// 로그인 없는 대시보드에서도 실행되므로 Debug 빌드에만 둔다.
+K_COMMAND(net, set, "<udp|tcp> <ip> <port>", "드론 서버 설정을 바꾸고 다시 열기, 재시작하면 config.yaml 값으로 돌아감")
 {
     KNetworkManager &networkManager = KNetworkManager::GetInstance();
     KServerConfig config = networkManager.GetDroneConfig(); // 이름은 그대로 쓴다.

@@ -17,7 +17,7 @@ public:
     [[nodiscard]] bool Open();
     [[nodiscard]] bool SetDroneConfig(const KServerConfig &newConfig);
 
-    // 지금 열려 있는 설정. 설정을 바꾸는 메인 스레드에서만 부른다.
+    // 지금 열려 있는 설정. SetDroneConfig와 겹치지 않게 KCmd가 하나씩 실행하는 명령에서만 부른다.
     [[nodiscard]] const KServerConfig &GetDroneConfig() const { return drone.config; }
     [[nodiscard]] const KServerConfig &GetWebConfig() const { return web.config; }
 

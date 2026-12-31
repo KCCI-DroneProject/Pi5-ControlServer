@@ -4,7 +4,7 @@ namespace KDrone
 {
 struct KDroneStatus;
 
-// 읽기 전용 대시보드의 내용. 요청을 보고 페이지나 상태 JSON으로 답한다. GET만 받는다.
+// 대시보드의 내용. 요청을 보고 페이지, 상태 JSON, 터미널에 친 명령의 답으로 답한다.
 class KDashboard final
 {
 public:

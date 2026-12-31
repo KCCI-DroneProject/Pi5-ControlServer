@@ -34,7 +34,7 @@ git submodule update --remote External/Common-NetworkLib
 
 ## 서버 명령
 
-`make console`이나 `make run`으로 연 창에 입력한다.
+`make console`이나 `make run`으로 연 창, 또는 대시보드의 Control 서버 터미널에 입력한다.
 
 | 명령 | 설명 |
 | --- | --- |
@@ -44,10 +44,12 @@ git submodule update --remote External/Common-NetworkLib
 | `sys log on` / `sys log off` | 화면 로그 켜기 / 끄기. 꺼도 경고는 나오고 파일에는 전부 남는다 |
 | `net status` | 서버 설정 보기 |
 | `net clients` | 최근에 데이터를 보낸 드론과 브라우저 보기. 끊김으로 보는 시간은 `config.yaml`의 `session`에서 정한다 |
-| `net set <udp\|tcp> <ip> <port>` | 드론 서버 설정을 바꾸고 다시 열기 |
-| `sys quit` | 서버 종료. Docker에서는 자동으로 다시 뜨므로 완전히 끄려면 `make down`을 쓴다 |
+| `net set <udp\|tcp> <ip> <port>` | 드론 서버 설정을 바꾸고 다시 열기 (Debug 빌드만) |
+| `sys quit` | 서버 종료 (Debug 빌드만). Release는 Ctrl+C, Docker는 `make down`으로 끈다 |
 
 명령은 `K-Drone/Commands/Src/`에 `K_RELEASE_COMMAND`로 정의하면 자동으로 등록된다. `K_COMMAND`로 정의하면 Debug 빌드에만 들어가고, Release로 빌드하는 Docker에서는 빠진다. (ESP32-Firmware와 같은 형식)
+
+대시보드는 로그인이 없어 등록된 명령을 누구나 실행할 수 있다. 서버를 끄거나 통신을 끊는 명령은 `K_COMMAND`로 정의한다.
 
 ## 서버 설정
 
@@ -62,9 +64,9 @@ git submodule update --remote External/Common-NetworkLib
 
 브라우저에서 `http://<서버 주소>:8083`을 연다. 실행 시간, 받은 패킷 수, 마지막으로 보낸 쪽을 1초마다 갱신한다.
 
-- 보기만 할 수 있고 로그인은 없다. 같은 네트워크의 누구나 볼 수 있으므로 인터넷에 공개하지 않는다.
+- 로그인이 없다. 같은 네트워크의 누구나 보고 명령을 입력할 수 있으므로 인터넷에 공개하지 않는다.
 - 드론 조종 화면은 키보드(PC)나 터치 조이스틱(모바일) 입력을 화면에만 보여준다. 드론으로 전송하지 않는다. 바꾼 키는 그 브라우저에만 저장된다.
-- 왼쪽 위 메뉴에서 관제, OTA, 드론 조종, 터미널을 오간다. 터미널(Control 서버, ESP32, Jetson)은 입력한 명령을 화면에만 보여주고 아직 전송하지 않는다. OTA의 버전 목록은 `config.yaml`의 `web.fileServer`에 적은 Pi5-FileServer에서 브라우저가 직접 읽는다. 장치로 보내는 기능은 아직 없다.
+- 왼쪽 위 메뉴에서 관제, OTA, 드론 조종, 터미널을 오간다. Control 서버 터미널은 입력한 명령을 서버에서 실행하고 답을 보여준다. ESP32와 Jetson 터미널은 화면에만 보여주고 아직 전송하지 않는다. OTA의 버전 목록은 `config.yaml`의 `web.fileServer`에 적은 Pi5-FileServer에서 브라우저가 직접 읽는다. 장치로 보내는 기능은 아직 없다.
 - 화면은 `Web/index.html`이고, 값은 `/api/status`에서 JSON으로 받는다. Docker에서는 이 파일을 고친 뒤 브라우저만 새로고침하면 바뀐다. `make up`은 C++ 코드를 바꿨을 때만 하면 된다.
 - 대시보드 포트를 열지 못해도 드론 통신은 계속한다.
 

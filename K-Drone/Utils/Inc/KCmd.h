@@ -28,6 +28,7 @@ public:
 
     static void Register(KCmdItem &item);
 
+    // 콘솔과 대시보드가 서로 다른 스레드에서 부르므로 한 번에 하나씩 실행한다.
     [[nodiscard]] static std::string Execute(std::string_view line);
 
     // 명령 본문에서 답을 쓴다. 여러 번 부르면 이어 붙는다.
@@ -40,8 +41,8 @@ private:
 
     static inline KCmdItem *first = nullptr;
     static inline KCmdItem *tail = nullptr;
-    // 스레드마다 따로 모아 동시에 실행해도 답이 섞이지 않는다.
-    static inline thread_local std::string output;
+    static inline std::mutex mutex;
+    static inline std::string output; // mutex를 잡고 쓴다.
 };
 } // namespace KDrone
 

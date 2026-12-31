@@ -706,6 +706,18 @@ function clearTerminal() {
     document.getElementById("terminalInput").focus({ preventScroll: true });
 }
 
+async function sendServerCommand(command) {
+    try {
+        const response = await fetch("/api/command", { method: "POST", body: command, signal: AbortSignal.timeout(TIMEOUT_MS) });
+        const text = await response.text();
+        if (text) {
+            writeTerminal("server", text.trimEnd());
+        }
+    } catch {
+        writeTerminal("server", "서버에서 답을 받지 못했습니다.");
+    }
+}
+
 function onTerminalSubmit(event) {
     event.preventDefault();
     const input = document.getElementById("terminalInput");
@@ -715,7 +727,11 @@ function onTerminalSubmit(event) {
         return;
     }
     writeTerminal(view.device, command, TERMINALS[view.device].prompt);
-    // TODO: 명령을 서버나 장치로 전송하고 응답을 표시. 서버와 장치에 아직 명령 패킷이 없다.
+    if (view.device === "server") {
+        sendServerCommand(command);
+        return;
+    }
+    // TODO: 명령을 장치로 전송하고 응답을 표시. 장치에 아직 명령 패킷이 없다.
     writeTerminal(view.device, "아직 전송 기능이 없어 보내지 않았습니다.");
 }
 
@@ -1125,7 +1141,8 @@ async function refresh() {
 }
 initRemote();
 initLed();
-Object.keys(TERMINALS).forEach((device) => writeTerminal(device, "연결하는 기능은 준비 중입니다. 입력한 명령은 화면에만 표시됩니다."));
+writeTerminal("server", "help를 입력하면 명령 목록이 나옵니다.");
+["esp32", "controller"].forEach((device) => writeTerminal(device, "연결하는 기능은 준비 중입니다. 입력한 명령은 화면에만 표시됩니다."));
 document.querySelector("#terminal form").addEventListener("submit", onTerminalSubmit);
 document.getElementById("terminalClear").addEventListener("click", clearTerminal);
 window.addEventListener("hashchange", showView);

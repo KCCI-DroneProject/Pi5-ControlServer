@@ -40,7 +40,8 @@ K_RELEASE_COMMAND(sys, log, "[on|off]", "화면 로그 켜기/끄기, 꺼도 경
     return true;
 }
 
-K_RELEASE_COMMAND(sys, quit, "", "서버 종료")
+// 로그인 없는 대시보드에서도 실행되므로 Debug 빌드에만 둔다.
+K_COMMAND(sys, quit, "", "서버 종료")
 {
     KApp::Stop();
     KCmd::Printf("서버를 종료합니다.\n");

@@ -36,6 +36,7 @@ void KCmd::Register(KCmdItem &item)
 
 std::string KCmd::Execute(std::string_view line)
 {
+    std::scoped_lock lock(mutex);
     output.clear();
 
     const std::string_view group = NextWord(line);

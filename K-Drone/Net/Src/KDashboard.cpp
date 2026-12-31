@@ -1,5 +1,6 @@
 #include "KDashboard.h"
 
+#include "KCmd.h"
 #include "KDefine.h"
 #include "KHttp.h"
 #include "KLogger.h"
@@ -51,6 +52,24 @@ static std::string MakeStatusJson(const KDroneStatus &status, const std::string 
     return json;
 }
 
+// 본문에 적힌 명령을 콘솔에 입력한 것처럼 실행한다.
+static std::string MakeCommandResponse(const std::string_view request)
+{
+    // 다른 사이트가 이 페이지를 보는 사람의 브라우저로 명령을 보내지 못하게 한다. 브라우저가 아니면 Origin이 없다.
+    const std::string_view origin = KHttp::FindHeader(request, "Origin");
+    std::string response;
+    if (!origin.empty() && origin != std::format("http://{}", KHttp::FindHeader(request, "Host")))
+    {
+        response = KHttp::FormatResponse("403 Forbidden", "text/plain", "다른 사이트에서 보낸 명령입니다.\n");
+    }
+    else
+    {
+        const std::string output = KCmd::Execute(KHttp::GetBody(request));
+        response = KHttp::FormatResponse("200 OK", "text/plain", output);
+    }
+    return response;
+}
+
 std::string KDashboard::MakeResponse(const std::string_view request, const KDroneStatus &status,
                                      const std::string &fileServer)
 {
@@ -61,9 +80,13 @@ std::string KDashboard::MakeResponse(const std::string_view request, const KDron
     {
         response = KHttp::FormatResponse("400 Bad Request", "text/plain", "잘못된 요청입니다.\n");
     }
+    else if (method == "POST" && path == "/api/command")
+    {
+        response = MakeCommandResponse(request);
+    }
     else if (method != "GET")
     {
-        response = KHttp::FormatResponse("405 Method Not Allowed", "text/plain", "GET만 지원합니다.\n");
+        response = KHttp::FormatResponse("405 Method Not Allowed", "text/plain", "지원하지 않는 메서드입니다.\n");
     }
     else if (path == "/api/status")
     {
