@@ -11,6 +11,8 @@ namespace KDrone
 constexpr int MAX_PORT = 65535;
 constexpr int MAX_CLIENTS = 256;
 constexpr int MAX_SECONDS = 3600;
+constexpr int MAX_REQUEST_BYTES = 65536;
+constexpr int MAX_SESSIONS = 4096;
 constexpr int MAX_KEEPALIVE_COUNT = 100;
 
 // 아래 함수들은 항목이 없거나 값이 잘못되면 줄 번호가 담긴 YAML::Exception을 던진다.
@@ -113,7 +115,15 @@ static void ReadWebConfig(const YAML::Node &node, KWebConfig &config)
     }
     K_READ(node, config, maxClients, MAX_CLIENTS);
     K_READ(node, config, clientTimeout, MAX_SECONDS);
+    K_READ(node, config, maxRequestBytes, MAX_REQUEST_BYTES);
     K_READ(node, config, fileServer, IsHttpAddress, "http://10.10.16.76:8082");
+}
+
+static void ReadSessionConfig(const YAML::Node &node, KSessionConfig &config)
+{
+    K_READ(node, config, aliveTime, MAX_SECONDS);
+    K_READ(node, config, keepTime, MAX_SECONDS);
+    K_READ(node, config, maxSessions, MAX_SESSIONS);
 }
 
 bool KConfig::Init()
@@ -124,6 +134,7 @@ bool KConfig::Init()
         const YAML::Node root = YAML::LoadFile(path);
         ReadDroneConfig(FindValue(root, "drone"), droneConfig);
         ReadWebConfig(FindValue(root, "web"), webConfig);
+        ReadSessionConfig(FindValue(root, "session"), sessionConfig);
     }
     catch (const std::exception &error)
     {

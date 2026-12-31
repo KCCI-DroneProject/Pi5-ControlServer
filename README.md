@@ -43,7 +43,7 @@ git submodule update --remote External/Common-NetworkLib
 | `sys status` | 서버 상태 보기 |
 | `sys log on` / `sys log off` | 화면 로그 켜기 / 끄기. 꺼도 경고는 나오고 파일에는 전부 남는다 |
 | `net status` | 서버 설정 보기 |
-| `net clients` | 최근 1분 안에 데이터를 보낸 드론과 브라우저 보기. 3초 동안 소식이 없으면 끊김으로 나온다 |
+| `net clients` | 최근에 데이터를 보낸 드론과 브라우저 보기. 끊김으로 보는 시간은 `config.yaml`의 `session`에서 정한다 |
 | `net set <udp\|tcp> <ip> <port>` | 드론 서버 설정을 바꾸고 다시 열기 |
 | `sys quit` | 서버 종료. Docker에서는 자동으로 다시 뜨므로 완전히 끄려면 `make down`을 쓴다 |
 
@@ -51,7 +51,7 @@ git submodule update --remote External/Common-NetworkLib
 
 ## 서버 설정
 
-저장소의 `config.yaml`에서 드론 서버(`drone`)의 이름, 프로토콜, 주소, 포트와 대시보드(`web`)의 이름, 주소, 포트를 정한다. 최대 접속 수와 끊는 시간도 여기서 바꾼다. 대시보드는 HTTP라서 항상 TCP다. 고친 뒤 Docker는 `make restart`, 로컬은 `make run`으로 다시 켜면 적용된다.
+저장소의 `config.yaml`에서 드론 서버(`drone`)의 이름, 프로토콜, 주소, 포트와 대시보드(`web`)의 이름, 주소, 포트를 정한다. 최대 접속 수와 끊는 시간, 접속자 목록(`session`)의 시간도 여기서 바꾼다. 대시보드는 HTTP라서 항상 TCP다. 고친 뒤 Docker는 `make restart`, 로컬은 `make run`으로 다시 켜면 적용된다.
 
 - 파일이나 항목이 없거나 값이 잘못되면 서버가 켜지지 않고 원인이 로그에 남는다.
 - `net set`으로 바꾼 설정은 저장되지 않고, 재시작하면 `config.yaml`의 값으로 돌아간다.

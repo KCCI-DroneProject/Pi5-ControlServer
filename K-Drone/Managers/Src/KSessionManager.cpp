@@ -1,12 +1,9 @@
 #include "KSessionManager.h"
 
+#include "KConfig.h"
+
 namespace KDrone
 {
-// 끊긴 상대도 한동안 보이도록 이 시간이 지난 뒤에 목록에서 뺀다.
-constexpr std::chrono::minutes SESSION_KEEP_TIME{1};
-// UDP는 보낸 쪽 주소를 속일 수 있어 목록이 끝없이 늘지 않게 막는다.
-constexpr std::size_t MAX_SESSIONS = 256;
-
 void KSessionManager::Deinit()
 {
     std::scoped_lock lock(mutex);
@@ -25,7 +22,7 @@ void KSessionManager::Update(const KSessionType type, const std::string &address
     }
 
     RemoveOldSessions();
-    if (sessions.size() < MAX_SESSIONS)
+    if (sessions.size() < KConfig::GetInstance().GetSessionConfig().maxSessions)
     {
         sessions[address] = {type, address, now};
     }
@@ -49,6 +46,8 @@ std::vector<KSession> KSessionManager::GetSessions()
 void KSessionManager::RemoveOldSessions()
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    std::erase_if(sessions, [now](const auto &item) { return now - item.second.lastReceived >= SESSION_KEEP_TIME; });
+    const std::chrono::seconds keepTime = KConfig::GetInstance().GetSessionConfig().keepTime;
+    std::erase_if(sessions,
+                  [now, keepTime](const auto &item) { return now - item.second.lastReceived >= keepTime; });
 }
 } // namespace KDrone

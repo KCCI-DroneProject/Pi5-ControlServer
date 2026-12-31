@@ -13,11 +13,13 @@ public:
 
     [[nodiscard]] const KDroneConfig &GetDroneConfig() const { return droneConfig; }
     [[nodiscard]] const KWebConfig &GetWebConfig() const { return webConfig; }
+    [[nodiscard]] const KSessionConfig &GetSessionConfig() const { return sessionConfig; }
 
 private:
     K_DECLARE_SINGLETON(KConfig);
 
     KDroneConfig droneConfig;
     KWebConfig webConfig;
+    KSessionConfig sessionConfig;
 };
 } // namespace KDrone

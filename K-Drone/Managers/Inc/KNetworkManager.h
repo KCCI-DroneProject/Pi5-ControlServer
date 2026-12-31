@@ -25,16 +25,16 @@ private:
     K_DECLARE_SINGLETON(KNetworkManager);
 
     // 결과와 실패한 원인은 로그로 남긴다.
-    [[nodiscard]] bool OpenChannel(KChannel &channel);
-    void CloseChannel(KChannel &channel);
-    void Run(KChannel &channel, const std::stop_token stopToken);
+    [[nodiscard]] bool OpenServer(KServerContext &server);
+    void CloseServer(KServerContext &server);
+    void Run(KServerContext &server, const std::stop_token stopToken);
 
-    void OnConnect(KChannel &channel);
-    void OnReceiveUDP(const KChannel &channel);
+    void OnConnect(KServerContext &server);
+    void OnReceiveUDP(const KServerContext &server);
 
     [[nodiscard]] bool OnDroneReady(const KConnection &connection);
-    [[nodiscard]] bool OnWebReady(const KChannel &channel, KConnection &connection);
-    [[nodiscard]] static bool SendResponse(const KChannel &channel, KConnection &connection);
+    [[nodiscard]] bool OnWebReady(const KServerContext &server, KConnection &connection);
+    [[nodiscard]] static bool SendResponse(const KServerContext &server, KConnection &connection);
 
     void AddDroneData(const std::size_t size, const std::string &sender);
 
@@ -43,7 +43,7 @@ private:
     KDroneStatus droneStatus;
 
     // 스레드가 위의 값을 쓰므로 먼저 없어지도록 뒤에 둔다.
-    KChannel drone{KSessionType::DRONE};
-    KChannel web{KSessionType::WEB};
+    KServerContext drone{KSessionType::DRONE};
+    KServerContext web{KSessionType::WEB};
 };
 } // namespace KDrone

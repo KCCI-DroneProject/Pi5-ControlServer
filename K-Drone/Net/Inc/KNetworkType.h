@@ -41,10 +41,10 @@ struct KConnection final
     std::chrono::steady_clock::time_point connectedAt;
 };
 
-// 드론이나 웹 한쪽이 쓰는 것. 도는 동안 config를 뺀 나머지는 자기 스레드만 건드린다.
-struct KChannel final
+// 열려 있는 서버 하나에 필요한 것들. 도는 동안 config를 뺀 나머지는 자기 스레드만 건드린다.
+struct KServerContext final
 {
-    explicit KChannel(const KSessionType _type) : type(_type) {}
+    explicit KServerContext(const KSessionType _type) : type(_type) {}
 
     const KSessionType type;
     KServerConfig config;
