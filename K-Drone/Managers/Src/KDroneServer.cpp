@@ -2,6 +2,7 @@
 
 #include "KConfig.h"
 #include "KLogger.h"
+#include "KNetworkManager.h"
 #include "KNetworkUtil.h"
 
 namespace KDrone
@@ -10,10 +11,9 @@ namespace KDrone
 constexpr std::size_t MAX_DATAGRAM_BYTES = 65507;
 constexpr std::size_t TCP_BUFFER_BYTES = 65536;
 
-bool KDroneServer::Init()
+void KDroneServer::Init()
 {
     config = KConfig::GetInstance().GetDroneConfig().server;
-    return true;
 }
 
 KDroneStatus KDroneServer::GetStatus() const
@@ -133,6 +133,7 @@ void KDroneServer::AddReceived(const std::size_t size, const std::string &sender
         status.lastSender = sender;
         status.lastReceived = std::chrono::steady_clock::now();
     }
+    KNetworkManager::GetInstance().OnReceived(KClientType::DRONE, sender);
 
     // TODO: 패킷 헤더를 해석해 종류별로 처리. 지금은 크기와 보낸 쪽만 남기고, TCP는 한 번에 읽은 만큼을 하나로 센다.
     KLOG_DEBUG("%s %zu바이트를 받았습니다. (%s)", GetProtocolName(config.protocol), size, sender.c_str());

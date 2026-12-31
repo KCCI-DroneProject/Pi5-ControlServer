@@ -1,7 +1,6 @@
 #pragma once
 
 #include "KServerBase.h"
-#include "KSingleton.h"
 
 namespace KDrone
 {
@@ -16,22 +15,20 @@ struct KDroneStatus final
 };
 
 // 드론이 보내는 데이터를 받는 서버. 설정에 따라 UDP나 TCP로 받는다.
-class KDroneServer final : public KServerBase, public KSingleton<KDroneServer>
+class KDroneServer final : public KServerBase
 {
 public:
+    KDroneServer() = default;
+    // 스레드가 도는 채로 소멸하지 않도록 먼저 닫는다.
+    ~KDroneServer() override { Close(); }
+
     // 설정만 가져온다. 여는 일은 Open()이 한다.
-    [[nodiscard]] bool Init() override;
-    void Deinit() override { Close(); }
+    void Init();
 
     // 어느 스레드에서 불러도 된다.
     [[nodiscard]] KDroneStatus GetStatus() const;
 
 private:
-    // 서버 스레드가 도는 채로 소멸하지 않도록 닫아야 해서 K_DECLARE_SINGLETON을 쓰지 않는다.
-    friend class KSingleton<KDroneServer>;
-    KDroneServer() = default;
-    ~KDroneServer() override { Close(); }
-
     void OnOpen() override;
     void OnClose() override;
     void OnSocketReady(const int socketFd) override;

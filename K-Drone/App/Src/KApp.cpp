@@ -2,9 +2,7 @@
 
 #include "KConfig.h"
 #include "KConsole.h"
-#include "KDroneServer.h"
-#include "KLogger.h"
-#include "KWebServer.h"
+#include "KNetworkManager.h"
 
 namespace KDrone
 {
@@ -26,12 +24,7 @@ bool KApp::Init()
         return false;
     }
 
-    if (!KDroneServer::GetInstance().Init())
-    {
-        return false;
-    }
-
-    if (!KWebServer::GetInstance().Init())
+    if (!KNetworkManager::GetInstance().Init())
     {
         return false;
     }
@@ -47,9 +40,7 @@ void KApp::Deinit()
         return;
     }
 
-    // 웹서버가 드론 서버의 상태를 읽으므로 먼저 닫는다.
-    KWebServer::GetInstance().Deinit();
-    KDroneServer::GetInstance().Deinit();
+    KNetworkManager::GetInstance().Deinit();
     KConfig::GetInstance().Deinit();
 
     initialized = false;
@@ -62,14 +53,9 @@ bool KApp::Run()
         return false;
     }
 
-    if (!KDroneServer::GetInstance().Open())
+    if (!KNetworkManager::GetInstance().Open())
     {
         return false;
-    }
-
-    if (!KWebServer::GetInstance().Open())
-    {
-        KLOG_WARN("대시보드 없이 계속합니다.");
     }
 
     KConsole console;

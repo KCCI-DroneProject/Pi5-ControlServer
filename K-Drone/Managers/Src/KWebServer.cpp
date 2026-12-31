@@ -2,8 +2,8 @@
 
 #include "KConfig.h"
 #include "KDefine.h"
-#include "KDroneServer.h"
 #include "KLogger.h"
+#include "KNetworkManager.h"
 #include "KPath.h"
 
 namespace KDrone
@@ -44,10 +44,9 @@ static std::string MakePageResponse()
     return response;
 }
 
-bool KWebServer::Init()
+void KWebServer::Init()
 {
     config = KConfig::GetInstance().GetWebConfig().server;
-    return true;
 }
 
 void KWebServer::OnSocketReady(const int socketFd)
@@ -100,6 +99,10 @@ bool KWebServer::OnReceive(KClient &client)
     {
         return false;
     }
+
+    // 브라우저는 요청마다 포트가 바뀌므로 IP로만 구분한다.
+    const std::string address = client.socket.GetPeerAddress();
+    KNetworkManager::GetInstance().OnReceived(KClientType::WEB, address.substr(0, address.find(':')));
 
     // 요청은 나뉘어 올 수 있으므로 헤더의 끝인 빈 줄이 올 때까지 모은다.
     client.request.append(buffer.data(), static_cast<std::size_t>(size));
@@ -176,7 +179,7 @@ std::string KWebServer::MakeResponse(const std::string_view request) const
 
 std::string KWebServer::MakeStatusJson() const
 {
-    const KDroneStatus status = KDroneServer::GetInstance().GetStatus();
+    const KDroneStatus status = KNetworkManager::GetInstance().GetDroneServer().GetStatus();
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     const std::chrono::milliseconds uptime = std::chrono::duration_cast<std::chrono::milliseconds>(now - startTime);
 

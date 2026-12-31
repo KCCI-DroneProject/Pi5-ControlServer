@@ -1,24 +1,21 @@
 #pragma once
 
 #include "KServerBase.h"
-#include "KSingleton.h"
 
 namespace KDrone
 {
 // 대시보드를 보여주는 읽기 전용 HTTP 서버. GET만 받고, 요청 하나에 답하면 연결을 끊는다.
-class KWebServer final : public KServerBase, public KSingleton<KWebServer>
+class KWebServer final : public KServerBase
 {
 public:
-    // 설정만 가져온다. 여는 일은 Open()이 한다.
-    [[nodiscard]] bool Init() override;
-    void Deinit() override { Close(); }
-
-private:
-    // 서버 스레드가 도는 채로 소멸하지 않도록 닫아야 해서 K_DECLARE_SINGLETON을 쓰지 않는다.
-    friend class KSingleton<KWebServer>;
     KWebServer() = default;
+    // 스레드가 도는 채로 소멸하지 않도록 먼저 닫는다.
     ~KWebServer() override { Close(); }
 
+    // 설정만 가져온다. 여는 일은 Open()이 한다.
+    void Init();
+
+private:
     struct KClient final
     {
         KSocket socket;

@@ -43,6 +43,7 @@ git submodule update --remote External/Common-NetworkLib
 | `sys status` | 서버 상태 보기 |
 | `sys log on` / `sys log off` | 화면 로그 켜기 / 끄기. 꺼도 경고는 나오고 파일에는 전부 남는다 |
 | `net status` | 서버 설정 보기 |
+| `net clients` | 최근 1분 안에 데이터를 보낸 드론과 브라우저 보기. 3초 동안 소식이 없으면 끊김으로 나온다 |
 | `net set <udp\|tcp> <ip> <port>` | 드론 서버 설정을 바꾸고 다시 열기 |
 | `sys quit` | 서버 종료. Docker에서는 자동으로 다시 뜨므로 완전히 끄려면 `make down`을 쓴다 |
 
