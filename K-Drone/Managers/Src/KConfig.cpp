@@ -58,6 +58,17 @@ static void ReadValue(const YAML::Node &node, const char *const key, KProtocol &
     value = text == "tcp" ? KProtocol::TCP : KProtocol::UDP;
 }
 
+static void ReadValue(const YAML::Node &node, const char *const key, spdlog::level::level_enum &value)
+{
+    const YAML::Node found = FindValue(node, key);
+    const std::string text = found.as<std::string>();
+    if (text != "debug" && text != "info" && text != "warn" && text != "error")
+    {
+        throw YAML::Exception(found.Mark(), std::format("{}은 debug, info, warn, error 중 하나여야 합니다", key));
+    }
+    value = spdlog::level::from_str(text);
+}
+
 template <typename T>
     requires std::constructible_from<T, int>
 static void ReadValue(const YAML::Node &node, const char *const key, T &value, const int max)
@@ -126,6 +137,11 @@ static void ReadSessionConfig(const YAML::Node &node, KSessionConfig &config)
     K_READ(node, config, maxSessions, MAX_SESSIONS);
 }
 
+static void ReadLogConfig(const YAML::Node &node, KLogConfig &config)
+{
+    K_READ(node, config, level);
+}
+
 bool KConfig::Init()
 {
     const std::string path = KPath::GetConfigPath().string();
@@ -135,6 +151,7 @@ bool KConfig::Init()
         ReadDroneConfig(FindValue(root, "drone"), droneConfig);
         ReadWebConfig(FindValue(root, "web"), webConfig);
         ReadSessionConfig(FindValue(root, "session"), sessionConfig);
+        ReadLogConfig(FindValue(root, "log"), logConfig);
     }
     catch (const std::exception &error)
     {

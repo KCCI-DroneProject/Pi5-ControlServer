@@ -51,7 +51,7 @@ git submodule update --remote External/Common-NetworkLib
 
 ## 서버 설정
 
-저장소의 `config.yaml`에서 드론 서버(`drone`)의 이름, 프로토콜, 주소, 포트와 대시보드(`web`)의 이름, 주소, 포트를 정한다. 최대 접속 수와 끊는 시간, 접속자 목록(`session`)의 시간도 여기서 바꾼다. 대시보드는 HTTP라서 항상 TCP다. 고친 뒤 Docker는 `make restart`, 로컬은 `make run`으로 다시 켜면 적용된다.
+저장소의 `config.yaml`에서 드론 서버(`drone`)의 이름, 프로토콜, 주소, 포트와 대시보드(`web`)의 이름, 주소, 포트를 정한다. 최대 접속 수와 끊는 시간, 접속자 목록(`session`)의 시간, 로그 레벨(`log`)도 여기서 바꾼다. 대시보드는 HTTP라서 항상 TCP다. 고친 뒤 Docker는 `make restart`, 로컬은 `make run`으로 다시 켜면 적용된다.
 
 - 파일이나 항목이 없거나 값이 잘못되면 서버가 켜지지 않고 원인이 로그에 남는다.
 - `net set`으로 바꾼 설정은 저장되지 않고, 재시작하면 `config.yaml`의 값으로 돌아간다.

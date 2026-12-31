@@ -41,6 +41,7 @@ KLogger::KLogger()
     // 큐가 가득 차도 제어 루프가 기다리지 않게 오래된 로그를 버린다.
     const std::shared_ptr<spdlog::logger> logger = std::make_shared<spdlog::async_logger>(
         "KDrone", sinks.begin(), sinks.end(), spdlog::thread_pool(), spdlog::async_overflow_policy::overrun_oldest);
+    // config.yaml을 읽기 전까지 쓰는 레벨. 읽은 뒤에는 SetLogLevel로 바뀐다.
     logger->set_level(K_DEBUG ? spdlog::level::debug : spdlog::level::info);
     logger->set_pattern("%Y-%m-%d %H:%M:%S.%e [%^%l%$] %s:%# %!(): %v");
     logger->flush_on(spdlog::level::warn);
@@ -92,5 +93,10 @@ void WriteLog(const spdlog::level::level_enum level, const char *file, const int
     va_end(args);
 
     target->log(spdlog::source_loc{file, line, function}, level, spdlog::string_view_t(message));
+}
+
+void SetLogLevel(const spdlog::level::level_enum level)
+{
+    spdlog::set_level(level);
 }
 } // namespace KDrone

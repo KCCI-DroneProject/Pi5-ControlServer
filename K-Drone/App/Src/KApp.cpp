@@ -2,6 +2,7 @@
 
 #include "KConfig.h"
 #include "KConsole.h"
+#include "KLogger.h"
 #include "KNetworkManager.h"
 #include "KSessionManager.h"
 
@@ -24,6 +25,8 @@ bool KApp::Init()
     {
         return false;
     }
+
+    SetLogLevel(KConfig::GetInstance().GetLogConfig().level);
 
     // 네트워크 스레드가 접속자를 등록하므로 먼저 준비한다.
     if (!KSessionManager::GetInstance().Init())

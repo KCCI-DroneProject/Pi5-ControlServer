@@ -13,4 +13,6 @@ namespace KDrone
 // 직접 부르지 않고 KLOG_*를 쓴다. gnu::format은 서식과 값이 맞지 않으면 컴파일러가 경고하게 한다.
 [[gnu::format(printf, 5, 6)]] void WriteLog(const spdlog::level::level_enum level, const char *file,
                                             const int line, const char *function, const char *format, ...);
+
+void SetLogLevel(const spdlog::level::level_enum level);
 } // namespace KDrone

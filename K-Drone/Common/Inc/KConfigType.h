@@ -1,5 +1,7 @@
 #pragma once
 
+#include <spdlog/common.h>
+
 namespace KDrone
 {
 enum class KProtocol
@@ -57,5 +59,12 @@ struct KSessionConfig final
     std::chrono::seconds keepTime{0};
     // UDP는 보낸 쪽 주소를 속일 수 있어 목록이 끝없이 늘지 않게 막는다.
     std::size_t maxSessions = 0;
+};
+
+// 로그 설정. config.yaml의 log 항목이다.
+struct KLogConfig final
+{
+    // 이보다 낮은 레벨은 화면과 파일 모두에 남기지 않는다.
+    spdlog::level::level_enum level = spdlog::level::info;
 };
 } // namespace KDrone

@@ -29,3 +29,7 @@ session:
   aliveTime: 3 # 초. 이 시간 동안 받은 데이터가 없으면 끊긴 것으로 본다
   keepTime: 60 # 초. 이 시간이 지나면 목록에서 뺀다
   maxSessions: 256 # 목록에 담는 최대 수
+
+# 화면과 파일에 남기는 로그
+log:
+  level: info # debug, info, warn, error 중 하나. 고른 레벨과 그보다 심각한 로그만 남긴다
