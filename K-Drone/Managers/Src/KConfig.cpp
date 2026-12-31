@@ -73,12 +73,6 @@ static void ReadValue(const YAML::Node &node, const char *const key, T &value, c
 // 멤버의 타입에 맞는 ReadValue가 골라지고, 뒤의 인자는 그대로 넘어간다.
 #define K_READ(node, config, key, ...) ReadValue(node, #key, (config).key __VA_OPT__(, ) __VA_ARGS__)
 
-static bool IsIpAddress(const std::string &address)
-{
-    sockaddr_in parsed{};
-    return KNetworkUtil::ParseAddress(address, 0, parsed);
-}
-
 // 브라우저가 그대로 접속하고 JSON에도 들어가므로 주소에 쓰는 글자만 받는다.
 static bool IsHttpAddress(const std::string &address)
 {
@@ -97,7 +91,7 @@ static void ReadServerConfig(const YAML::Node &node, KServerConfig &config)
 {
     K_READ(node, config, name);
     K_READ(node, config, protocol);
-    K_READ(node, config, address, IsIpAddress, "127.0.0.1");
+    K_READ(node, config, address, KNetworkUtil::IsIpAddress, "127.0.0.1");
     K_READ(node, config, port, MAX_PORT);
 }
 

@@ -46,25 +46,21 @@ K_RELEASE_COMMAND(net, clients, "", "최근 1분 안에 데이터를 보낸 드�
 
 K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "드론 서버 설정을 바꾸고 다시 열기, 재시작하면 config.yaml 값으로 돌아감")
 {
+    KNetworkManager &networkManager = KNetworkManager::GetInstance();
+    KServerConfig config = networkManager.GetDroneConfig(); // 이름은 그대로 쓴다.
     const std::string_view protocol = KCmd::NextWord(args);
-    const std::string address(KCmd::NextWord(args));
-    const std::string_view portText = KCmd::NextWord(args);
+    config.protocol = protocol == "tcp" ? KProtocol::TCP : KProtocol::UDP;
+    config.address = KCmd::NextWord(args);
+    const std::string_view port = KCmd::NextWord(args);
 
     // 잘못 입력했을 때 열려 있는 서버를 끊지 않도록 먼저 모두 확인한다.
-    sockaddr_in parsedAddress{};
-    std::uint16_t port = 0;
-    const char *const portEnd = portText.data() + portText.size();
-    const std::from_chars_result result = std::from_chars(portText.data(), portEnd, port);
-    if ((protocol != "udp" && protocol != "tcp") || !KNetworkUtil::ParseAddress(address, port, parsedAddress) ||
-        result.ec != std::errc() || result.ptr != portEnd || port == 0 || !args.empty())
+    if ((protocol != "udp" && protocol != "tcp") || !KNetworkUtil::IsIpAddress(config.address) ||
+        !KNetworkUtil::ParsePort(port, config.port) || !args.empty())
     {
         return false;
     }
 
-    const KProtocol newProtocol = protocol == "tcp" ? KProtocol::TCP : KProtocol::UDP;
-    KNetworkManager &networkManager = KNetworkManager::GetInstance();
-    const std::string &name = networkManager.GetDroneConfig().name;
-    if (!networkManager.SetDroneConfig({name, newProtocol, address, port}))
+    if (!networkManager.SetDroneConfig(config))
     {
         KCmd::Printf("서버를 열지 못했습니다. 원인은 로그를 확인하세요.\n");
     }

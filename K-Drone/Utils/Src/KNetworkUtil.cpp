@@ -15,6 +15,20 @@ bool KNetworkUtil::ParseAddress(const std::string &ip, const std::uint16_t port,
     return true;
 }
 
+bool KNetworkUtil::IsIpAddress(const std::string &ip)
+{
+    sockaddr_in parsed{};
+    const bool isValid = ParseAddress(ip, 0, parsed);
+    return isValid;
+}
+
+bool KNetworkUtil::ParsePort(const std::string_view text, std::uint16_t &port)
+{
+    const char *const end = text.data() + text.size();
+    const std::from_chars_result result = std::from_chars(text.data(), end, port);
+    return result.ec == std::errc() && result.ptr == end && port != 0;
+}
+
 std::string KNetworkUtil::AddressToString(const sockaddr_in &address)
 {
     std::array<char, INET_ADDRSTRLEN> text{};
