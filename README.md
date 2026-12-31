@@ -13,7 +13,7 @@ Raspberry Pi 5에서 동작하는 K-Drone 관제 서버. (C++20)
 | `make logs` / `make status` | 로그 / 상태 보기 |
 | `make console` | 실행 중인 서버에 명령 입력. Ctrl+C로 나와도 서버는 계속 돈다 |
 | `make build` | Docker 없이 로컬에서 Debug 빌드 |
-| `make client` | 테스트 클라이언트로 서버에 입력한 줄 보내기. 다른 기기의 서버는 `make client HOST=<주소>`, TCP는 `make client PROTOCOL=tcp` |
+| `make client` | 테스트 클라이언트로 서버에 하트비트 패킷(Enter)이나 입력한 줄 보내기. 다른 기기의 서버는 `make client HOST=<주소>`, TCP는 `make client PROTOCOL=tcp` |
 | `make run` | Docker 없이 로컬에서 Debug 빌드하고 실행 |
 
 로컬 빌드에 필요한 패키지는 `make build`, `make run`, `make client`가 없을 때만 설치한다. 이때 `sudo` 비밀번호를 물을 수 있다. 설치만 하려면 `make setup`을 쓴다.
@@ -58,7 +58,8 @@ git submodule update --remote External/Common-NetworkLib
 - 파일이나 항목이 없거나 값이 잘못되면 서버가 켜지지 않고 원인이 로그에 남는다.
 - `net set`으로 바꾼 설정은 저장되지 않고, 재시작하면 `config.yaml`의 값으로 돌아간다.
 - `0.0.0.0`은 다른 기기에서도 접속된다. `127.0.0.1`로 바꾸면 같은 기기에서만 접속되고, Docker에서는 밖에서 접속할 수 없다.
-- 드론 서버는 받은 크기와 보낸 쪽 주소만 DEBUG 로그로 남긴다. 내용은 아직 처리하지 않는다. TCP는 메시지 경계가 없어 한 번에 읽은 만큼을 패킷 하나로 센다.
+- 드론 서버는 Pi5로 온 하트비트(`K_NFY_HEART_BEAT`)와 영상 조각(`K_NFY_SEND_FRAME`)을 해석해 DEBUG 로그로 남긴다. 영상은 아직 합치지 않고, 잘못된 패킷과 모르는 메시지는 버린다. TCP에서 패킷이 아닌 데이터를 보내면 연결을 끊는다.
+- 메시지를 추가하려면 `KPacketHandler::ProcessPacket`의 `switch`에 메시지 ID를 넣는다.
 
 ## 대시보드
 

@@ -5,6 +5,7 @@
 #include "KHttp.h"
 #include "KLogger.h"
 #include "KNetworkUtil.h"
+#include "KPacketHandler.h"
 #include "KSessionManager.h"
 
 namespace KDrone
@@ -255,17 +256,22 @@ void KNetworkManager::OnReceiveUDP(const KServerContext &server)
         }
         return;
     }
-    AddDroneData(static_cast<std::size_t>(size), KNetworkUtil::AddressToString(sender));
+
+    const std::string address = KNetworkUtil::AddressToString(sender);
+    const std::string_view packet(buffer.data(), static_cast<std::size_t>(size));
+    AddDroneData(packet.size(), address);
+    KPacketHandler::ProcessPacket(packet, address);
 }
 
-bool KNetworkManager::OnDroneReady(const KConnection &connection)
+bool KNetworkManager::OnDroneReady(KConnection &connection)
 {
     std::array<char, DRONE_BUFFER_BYTES> buffer;
     const ssize_t size = connection.socket.Receive(buffer);
     if (size > 0)
     {
-        AddDroneData(static_cast<std::size_t>(size), connection.socket.GetPeerAddress());
-        return true;
+        connection.received.append(buffer.data(), static_cast<std::size_t>(size));
+        const bool isValid = ProcessStream(connection);
+        return isValid;
     }
 
     if (size < 0 && (errno == EAGAIN || errno == EINTR))
@@ -275,6 +281,32 @@ bool KNetworkManager::OnDroneReady(const KConnection &connection)
 
     KLOG_INFO("TCP 연결이 끝났습니다. (%s)", size == 0 ? "상대가 끊음" : std::strerror(errno));
     return false;
+}
+
+bool KNetworkManager::ProcessStream(KConnection &connection)
+{
+    // TCP는 패킷이 나뉘거나 붙어서 올 수 있으므로 다 온 것만 하나씩 꺼낸다.
+    const std::string address = connection.socket.GetPeerAddress();
+    std::string_view remaining = connection.received;
+    while (true)
+    {
+        std::size_t packetSize = 0;
+        if (!KPacketHandler::FindPacket(remaining, packetSize))
+        {
+            KLOG_WARN("패킷이 아닌 데이터가 와서 연결을 끊습니다. (%s)", address.c_str());
+            return false;
+        }
+
+        if (packetSize == 0)
+        {
+            break;
+        }
+        AddDroneData(packetSize, address);
+        KPacketHandler::ProcessPacket(remaining.substr(0, packetSize), address);
+        remaining.remove_prefix(packetSize);
+    }
+    connection.received.erase(0, connection.received.size() - remaining.size());
+    return true;
 }
 
 bool KNetworkManager::OnWebReady(const KServerContext &server, KConnection &connection)
@@ -356,7 +388,6 @@ void KNetworkManager::AddDroneData(const std::size_t size, const std::string &se
     }
     KSessionManager::GetInstance().Update(KSessionType::DRONE, sender);
 
-    // TODO: 패킷 헤더를 해석해 종류별로 처리. 지금은 크기와 보낸 쪽만 남기고, TCP는 한 번에 읽은 만큼을 하나로 센다.
     KLOG_DEBUG("%zu바이트를 받았습니다. (%s)", size, sender.c_str());
 }
 } // namespace KDrone

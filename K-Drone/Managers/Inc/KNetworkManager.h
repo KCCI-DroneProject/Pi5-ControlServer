@@ -33,7 +33,8 @@ private:
     void OnConnect(KServerContext &server);
     void OnReceiveUDP(const KServerContext &server);
 
-    [[nodiscard]] bool OnDroneReady(const KConnection &connection);
+    [[nodiscard]] bool OnDroneReady(KConnection &connection);
+    [[nodiscard]] bool ProcessStream(KConnection &connection);
     [[nodiscard]] bool OnWebReady(const KServerContext &server, KConnection &connection);
     [[nodiscard]] static bool SendResponse(const KServerContext &server, KConnection &connection);
 
