@@ -1,9 +1,7 @@
 #pragma once
 
-#include "KEpoll.h"
 #include "KNetworkType.h"
 #include "KSingleton.h"
-#include "KSocket.h"
 
 namespace KDrone
 {
@@ -12,13 +10,11 @@ namespace KDrone
 class KNetworkManager final : public KSingleton<KNetworkManager>
 {
 public:
-    // 설정만 가져온다. 여는 일은 Open()이 한다.
     [[nodiscard]] bool Init() override;
     void Deinit() override;
 
     // 드론 쪽을 열지 못하면 false다. 대시보드는 열지 못해도 계속한다.
     [[nodiscard]] bool Open();
-    // 드론 쪽을 새 설정으로 다시 연다. 실패하면 이전 설정으로 되돌리고 false다.
     [[nodiscard]] bool SetDroneConfig(const KServerConfig &newConfig);
 
     // 지금 열려 있는 설정. 설정을 바꾸는 메인 스레드에서만 부른다.
@@ -28,29 +24,6 @@ public:
 private:
     K_DECLARE_SINGLETON(KNetworkManager);
 
-    // TCP 접속 하나.
-    struct KConnection final
-    {
-        KSocket socket;
-        std::string received; // 아직 처리하지 않은 데이터
-        std::string sending;
-        std::size_t sentSize = 0;
-        std::chrono::steady_clock::time_point connectedAt;
-    };
-
-    // 드론이나 웹 한쪽이 쓰는 것. 도는 동안 config를 뺀 나머지는 자기 스레드만 건드린다.
-    struct KChannel final
-    {
-        explicit KChannel(const KSessionType _type) : type(_type) {}
-
-        const KSessionType type;
-        KServerConfig config;
-        KEpoll epoll;
-        KSocket socket;
-        std::unordered_map<int, KConnection> connections; // 키는 소켓 번호
-        std::jthread thread;                              // 위의 것들보다 먼저 끝나도록 마지막에 둔다.
-    };
-
     // 결과와 실패한 원인은 로그로 남긴다.
     [[nodiscard]] bool OpenChannel(KChannel &channel);
     void CloseChannel(KChannel &channel);
@@ -58,7 +31,7 @@ private:
 
     void OnConnect(KChannel &channel);
     void OnReceiveUDP(const KChannel &channel);
-    // 연결을 더 유지해야 하면 true, 끊어도 되면 false다.
+
     [[nodiscard]] bool OnDroneReady(const KConnection &connection);
     [[nodiscard]] bool OnWebReady(const KChannel &channel, KConnection &connection);
     [[nodiscard]] static bool SendResponse(const KChannel &channel, KConnection &connection);

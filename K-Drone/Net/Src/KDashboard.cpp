@@ -3,6 +3,7 @@
 #include "KDefine.h"
 #include "KHttp.h"
 #include "KLogger.h"
+#include "KNetworkType.h"
 #include "KPath.h"
 
 namespace KDrone
