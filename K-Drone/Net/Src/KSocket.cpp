@@ -19,6 +19,48 @@ KSocket &KSocket::operator=(KSocket &&other) noexcept
     return *this;
 }
 
+KSocket KSocket::Open(const KServerConfig &config)
+{
+    sockaddr_in address{};
+    if (!KNetworkUtil::ParseAddress(config.address, config.port, address))
+    {
+        errno = EINVAL;
+        return {};
+    }
+
+    const bool isTCP = config.protocol == KProtocol::TCP;
+    const int type = isTCP ? SOCK_STREAM : SOCK_DGRAM;
+    KSocket opened(socket(AF_INET, type | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
+    if (!opened.IsValid())
+    {
+        return {};
+    }
+
+    // SO_REUSEADDR: 서버를 다시 켤 때 이전 연결이 정리되길 기다리지 않고 바로 포트를 연다.
+    // UDP에 쓰면 다른 프로그램과 같은 포트가 겹쳐 열릴 수 있어 TCP에만 쓴다.
+    if (isTCP && !KNetworkUtil::SetSocketOption(opened.socketFd, SOL_SOCKET, SO_REUSEADDR, 1))
+    {
+        return {};
+    }
+
+    if (bind(opened.socketFd, reinterpret_cast<const sockaddr *>(&address), sizeof(address)) != 0)
+    {
+        return {};
+    }
+
+    if (isTCP && listen(opened.socketFd, SOMAXCONN) != 0)
+    {
+        return {};
+    }
+    return opened;
+}
+
+KSocket KSocket::Accept() const
+{
+    KSocket accepted(accept4(socketFd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC));
+    return accepted;
+}
+
 #pragma region 클라이언트 전용 (ClientTest)
 KSocket KSocket::Connect(const std::string &address, const std::uint16_t port, const int type)
 {

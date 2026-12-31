@@ -11,8 +11,8 @@ static KCmdItem netGroup("net", "서버 주소, 포트, 프로토콜 설정, 접
 
 static void PrintConfig()
 {
-    const KServerConfig &config = KNetworkManager::GetInstance().GetDroneServer().GetConfig();
-    const KServerConfig &webConfig = KNetworkManager::GetInstance().GetWebServer().GetConfig();
+    const KServerConfig &config = KNetworkManager::GetInstance().GetDroneConfig();
+    const KServerConfig &webConfig = KNetworkManager::GetInstance().GetWebConfig();
     KCmd::Printf("%s: %s %s:%u\n", config.name.c_str(), GetProtocolName(config.protocol), config.address.c_str(),
                  static_cast<unsigned>(config.port));
     KCmd::Printf("%s: http://%s:%u\n", webConfig.name.c_str(), webConfig.address.c_str(),
@@ -62,7 +62,7 @@ K_RELEASE_COMMAND(net, set, "<udp|tcp> <ip> <port>", "드론 서버 설정을 �
 
     const KProtocol newProtocol = protocol == "tcp" ? KProtocol::TCP : KProtocol::UDP;
     KNetworkManager &networkManager = KNetworkManager::GetInstance();
-    const std::string &name = networkManager.GetDroneServer().GetConfig().name;
+    const std::string &name = networkManager.GetDroneConfig().name;
     if (!networkManager.SetDroneConfig({name, newProtocol, address, port}))
     {
         KCmd::Printf("서버를 열지 못했습니다. 원인은 로그를 확인하세요.\n");

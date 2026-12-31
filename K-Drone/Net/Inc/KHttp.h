@@ -1,0 +1,19 @@
+#pragma once
+
+namespace KDrone
+{
+// HTTP 요청 읽기와 응답 만들기. 소켓은 다루지 않는다.
+class KHttp final
+{
+public:
+    KHttp() = delete;
+
+    // 요청은 나뉘어 올 수 있다. 헤더의 끝인 빈 줄까지 왔으면 true다.
+    [[nodiscard]] static bool IsComplete(const std::string_view request);
+    // 첫 줄에서 메서드와 경로를 꺼낸다. "GET /api/status?a=1 HTTP/1.1"이면 "GET", "/api/status"다. 형식이 틀리면 false다.
+    [[nodiscard]] static bool ParseRequest(const std::string_view request, std::string_view &method,
+                                           std::string_view &path);
+    [[nodiscard]] static std::string FormatResponse(const std::string_view status, const std::string_view contentType,
+                                                    const std::string_view body);
+};
+} // namespace KDrone

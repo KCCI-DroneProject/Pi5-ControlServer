@@ -1,5 +1,7 @@
 #pragma once
 
+#include "KConfigType.h"
+
 namespace KDrone
 {
 class KSocket final
@@ -12,6 +14,11 @@ public:
     KSocket &operator=(KSocket &&other) noexcept;
     KSocket(const KSocket &) = delete;
     KSocket &operator=(const KSocket &) = delete;
+
+    // 서버용. 설정한 주소로 UDP나 TCP 소켓을 연다. 실패하면 빈 소켓이고 원인은 errno에 남는다.
+    [[nodiscard]] static KSocket Open(const KServerConfig &config);
+    // TCP 서버용. 기다리는 접속 하나를 받는다. 받지 못했으면 빈 소켓이고 원인은 errno에 남는다.
+    [[nodiscard]] KSocket Accept() const;
 
 #pragma region 클라이언트 전용 (ClientTest)
     // type은 SOCK_DGRAM(UDP)이나 SOCK_STREAM(TCP)이다.
