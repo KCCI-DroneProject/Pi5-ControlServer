@@ -1,6 +1,6 @@
 #include "KWebServer.h"
 
-#include "KDataManager.h"
+#include "KConfig.h"
 #include "KDefine.h"
 #include "KDroneServer.h"
 #include "KLogger.h"
@@ -46,7 +46,7 @@ static std::string MakePageResponse()
 
 bool KWebServer::Init()
 {
-    webConfig = KDataManager::GetInstance().GetWebConfig();
+    webConfig = KConfig::GetInstance().GetWebConfig();
     config = webConfig.server;
     return true;
 }

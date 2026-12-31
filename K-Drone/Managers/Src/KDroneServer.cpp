@@ -1,6 +1,6 @@
 #include "KDroneServer.h"
 
-#include "KDataManager.h"
+#include "KConfig.h"
 #include "KLogger.h"
 #include "KNetworkUtil.h"
 
@@ -12,7 +12,7 @@ constexpr std::size_t TCP_BUFFER_BYTES = 65536;
 
 bool KDroneServer::Init()
 {
-    droneConfig = KDataManager::GetInstance().GetDroneConfig();
+    droneConfig = KConfig::GetInstance().GetDroneConfig();
     config = droneConfig.server;
     return true;
 }

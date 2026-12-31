@@ -1,7 +1,7 @@
 #include "KApp.h"
 
+#include "KConfig.h"
 #include "KConsole.h"
-#include "KDataManager.h"
 #include "KDroneServer.h"
 #include "KLogger.h"
 #include "KWebServer.h"
@@ -21,7 +21,7 @@ bool KApp::Init()
     }
 
     // 다른 매니저가 설정을 가져다 쓰므로 가장 먼저 읽는다.
-    if (!KDataManager::GetInstance().Init())
+    if (!KConfig::GetInstance().Init())
     {
         return false;
     }
@@ -50,7 +50,7 @@ void KApp::Deinit()
     // 웹서버가 드론 서버의 상태를 읽으므로 먼저 닫는다.
     KWebServer::GetInstance().Deinit();
     KDroneServer::GetInstance().Deinit();
-    KDataManager::GetInstance().Deinit();
+    KConfig::GetInstance().Deinit();
 
     initialized = false;
 }

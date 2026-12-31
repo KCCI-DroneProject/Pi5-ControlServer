@@ -1,11 +1,11 @@
 #pragma once
 
-#include "KServerConfig.h"
+#include "KConfigType.h"
 #include "KSingleton.h"
 
 namespace KDrone
 {
-class KDataManager final : public KSingleton<KDataManager>
+class KConfig final : public KSingleton<KConfig>
 {
 public:
     [[nodiscard]] bool Init() override;
@@ -15,7 +15,7 @@ public:
     [[nodiscard]] const KWebConfig &GetWebConfig() const { return webConfig; }
 
 private:
-    K_DECLARE_SINGLETON(KDataManager);
+    K_DECLARE_SINGLETON(KConfig);
 
     KDroneConfig droneConfig;
     KWebConfig webConfig;

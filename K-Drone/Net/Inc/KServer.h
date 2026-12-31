@@ -1,7 +1,7 @@
 #pragma once
 
+#include "KConfigType.h"
 #include "KEpoll.h"
-#include "KServerConfig.h"
 #include "KSocket.h"
 
 namespace KDrone

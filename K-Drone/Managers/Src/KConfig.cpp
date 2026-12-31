@@ -1,4 +1,4 @@
-#include "KDataManager.h"
+#include "KConfig.h"
 
 #include "KLogger.h"
 #include "KNetworkUtil.h"
@@ -122,7 +122,7 @@ static void ReadWebConfig(const YAML::Node &node, KWebConfig &config)
     K_READ(node, config, fileServer, IsHttpAddress, "http://10.10.16.76:8082");
 }
 
-bool KDataManager::Init()
+bool KConfig::Init()
 {
     const std::string path = KPath::GetConfigPath().string();
     try
