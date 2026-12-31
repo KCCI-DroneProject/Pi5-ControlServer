@@ -1,12 +1,12 @@
 #pragma once
 
-#include "KServer.h"
+#include "KServerBase.h"
 #include "KSingleton.h"
 
 namespace KDrone
 {
 // 대시보드를 보여주는 읽기 전용 HTTP 서버. GET만 받고, 요청 하나에 답하면 연결을 끊는다.
-class KWebServer final : public KServer, public KSingleton<KWebServer>
+class KWebServer final : public KServerBase, public KSingleton<KWebServer>
 {
 public:
     // 설정만 가져온다. 여는 일은 Open()이 한다.
@@ -40,7 +40,6 @@ private:
     [[nodiscard]] std::string MakeStatusJson() const;
 
     const std::chrono::steady_clock::time_point startTime = std::chrono::steady_clock::now();
-    KWebConfig webConfig;
     std::unordered_map<int, KClient> clients; // 키는 소켓 번호
 };
 } // namespace KDrone

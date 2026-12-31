@@ -12,8 +12,7 @@ constexpr std::size_t TCP_BUFFER_BYTES = 65536;
 
 bool KDroneServer::Init()
 {
-    droneConfig = KConfig::GetInstance().GetDroneConfig();
-    config = droneConfig.server;
+    config = KConfig::GetInstance().GetDroneConfig().server;
     return true;
 }
 
@@ -25,9 +24,6 @@ KDroneStatus KDroneServer::GetStatus() const
 
 void KDroneServer::OnOpen()
 {
-    // SetConfig()로 바뀐 주소도 맞춘다.
-    droneConfig.server = config;
-
     std::scoped_lock lock(statusMutex);
     status.protocol = config.protocol;
     status.openAddress = std::format("{}:{}", config.address, config.port);
@@ -84,6 +80,7 @@ void KDroneServer::OnConnect()
         return;
     }
 
+    const KDroneConfig &droneConfig = KConfig::GetInstance().GetDroneConfig();
     const std::string address = accepted.GetPeerAddress();
     if (clients.size() >= droneConfig.maxClients)
     {

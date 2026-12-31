@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KServer.h"
+#include "KServerBase.h"
 #include "KSingleton.h"
 
 namespace KDrone
@@ -16,7 +16,7 @@ struct KDroneStatus final
 };
 
 // 드론이 보내는 데이터를 받는 서버. 설정에 따라 UDP나 TCP로 받는다.
-class KDroneServer final : public KServer, public KSingleton<KDroneServer>
+class KDroneServer final : public KServerBase, public KSingleton<KDroneServer>
 {
 public:
     // 설정만 가져온다. 여는 일은 Open()이 한다.
@@ -41,7 +41,6 @@ private:
     void OnReceiveTCP(const int socketFd);
     void AddReceived(const std::size_t size, const std::string &sender);
 
-    KDroneConfig droneConfig;
     std::unordered_map<int, KSocket> clients; // TCP로 접속한 드론. 키는 소켓 번호
 
     mutable std::mutex statusMutex;

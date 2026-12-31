@@ -46,8 +46,7 @@ static std::string MakePageResponse()
 
 bool KWebServer::Init()
 {
-    webConfig = KConfig::GetInstance().GetWebConfig();
-    config = webConfig.server;
+    config = KConfig::GetInstance().GetWebConfig().server;
     return true;
 }
 
@@ -70,14 +69,15 @@ void KWebServer::OnSocketReady(const int socketFd)
 void KWebServer::Update()
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    std::erase_if(clients, [this, now](const auto &item)
-                  { return now - item.second.connectedAt >= webConfig.clientTimeout; });
+    const std::chrono::seconds clientTimeout = KConfig::GetInstance().GetWebConfig().clientTimeout;
+    std::erase_if(clients, [now, clientTimeout](const auto &item)
+                  { return now - item.second.connectedAt >= clientTimeout; });
 }
 
 void KWebServer::OnConnect()
 {
     KSocket accepted = AcceptClient();
-    if (!accepted.IsValid() || clients.size() >= webConfig.maxClients)
+    if (!accepted.IsValid() || clients.size() >= KConfig::GetInstance().GetWebConfig().maxClients)
     {
         return;
     }
@@ -192,7 +192,7 @@ std::string KWebServer::MakeStatusJson() const
     const std::string json = std::format(
         R"({{"version":"{}","uptimeMs":{},"protocol":"{}","address":"{}","packets":{},"bytes":{},"lastPacket":{},"fileServer":"{}"}})",
         K_CONTROL_SERVER_VERSION, uptime.count(), GetProtocolName(status.protocol), status.openAddress,
-        status.packetCount, status.byteCount, lastPacket, webConfig.fileServer);
+        status.packetCount, status.byteCount, lastPacket, KConfig::GetInstance().GetWebConfig().fileServer);
     return json;
 }
 } // namespace KDrone

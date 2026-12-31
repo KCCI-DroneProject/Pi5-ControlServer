@@ -7,15 +7,15 @@
 namespace KDrone
 {
 // 서버의 공통 뼈대. 설정대로 소켓을 열어 자기 스레드에서 epoll로 기다리고, 할 일은 자식 클래스가 정한다.
-class KServer
+class KServerBase
 {
 public:
-    KServer() = default;
-    virtual ~KServer() = default;
-    KServer(const KServer &) = delete;
-    KServer &operator=(const KServer &) = delete;
-    KServer(KServer &&) = delete;
-    KServer &operator=(KServer &&) = delete;
+    KServerBase() = default;
+    virtual ~KServerBase() = default;
+    KServerBase(const KServerBase &) = delete;
+    KServerBase &operator=(const KServerBase &) = delete;
+    KServerBase(KServerBase &&) = delete;
+    KServerBase &operator=(KServerBase &&) = delete;
 
     // 결과와 실패한 원인은 로그로 남긴다.
     [[nodiscard]] bool Open();

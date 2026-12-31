@@ -1,4 +1,4 @@
-#include "KServer.h"
+#include "KServerBase.h"
 
 #include "KLogger.h"
 #include "KNetworkUtil.h"
@@ -11,7 +11,7 @@ constexpr std::size_t MAX_EPOLL_EVENTS = 16;
 // 접속을 받지 못했을 때 다시 시도하기까지 쉬는 시간.
 constexpr std::chrono::milliseconds ACCEPT_RETRY_DELAY{200};
 
-bool KServer::Open()
+bool KServerBase::Open()
 {
     if (IsOpen())
     {
@@ -41,7 +41,7 @@ bool KServer::Open()
     return true;
 }
 
-void KServer::Close()
+void KServerBase::Close()
 {
     // 스레드가 소켓을 쓰므로 끝날 때까지 기다린 뒤 닫는다.
     thread = std::jthread();
@@ -49,7 +49,7 @@ void KServer::Close()
     serverSocket = KSocket();
 }
 
-bool KServer::SetConfig(const KServerConfig &newConfig)
+bool KServerBase::SetConfig(const KServerConfig &newConfig)
 {
     const KServerConfig oldConfig = config;
     Close();
@@ -67,7 +67,7 @@ bool KServer::SetConfig(const KServerConfig &newConfig)
     return false;
 }
 
-KSocket KServer::OpenSocket() const
+KSocket KServerBase::OpenSocket() const
 {
     KSocket opened;
     switch (config.protocol)
@@ -82,7 +82,7 @@ KSocket KServer::OpenSocket() const
     return opened;
 }
 
-KSocket KServer::OpenUDP() const
+KSocket KServerBase::OpenUDP() const
 {
     sockaddr_in address{};
     if (!KNetworkUtil::ParseAddress(config.address, config.port, address))
@@ -105,7 +105,7 @@ KSocket KServer::OpenUDP() const
     return opened;
 }
 
-KSocket KServer::OpenTCP() const
+KSocket KServerBase::OpenTCP() const
 {
     sockaddr_in address{};
     if (!KNetworkUtil::ParseAddress(config.address, config.port, address))
@@ -138,7 +138,7 @@ KSocket KServer::OpenTCP() const
     return opened;
 }
 
-KSocket KServer::AcceptClient()
+KSocket KServerBase::AcceptClient()
 {
     KSocket accepted(accept4(serverSocket.GetSocketFd(), nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC));
     if (!accepted.IsValid())
@@ -160,7 +160,7 @@ KSocket KServer::AcceptClient()
     return accepted;
 }
 
-void KServer::Run(const std::stop_token stopToken)
+void KServerBase::Run(const std::stop_token stopToken)
 {
     std::array<epoll_event, MAX_EPOLL_EVENTS> events;
     while (!stopToken.stop_requested())
