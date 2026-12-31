@@ -612,8 +612,8 @@ async function fetchVersions(device) {
         // 부트로더와 파티션용 BIN은 하위 폴더에 있다. 설치할 앱은 빌드 폴더 바로 아래에 있어야 한다.
         const builds = ["Release", "Debug"].filter((build) => manifest.files.some(({ path }) => {
             const prefix = `build/${build}/`;
-            return device === "controller" ? path === prefix + "ControllerUI.tar.gz"
-                : path.startsWith(prefix) && /^[^/]+\.bin$/.test(path.slice(prefix.length));
+            const app = device === "controller" ? /^[^/]+\.tar\.gz$/ : /^[^/]+\.bin$/;
+            return path.startsWith(prefix) && app.test(path.slice(prefix.length));
         }));
         return { ...item, builds };
     }));

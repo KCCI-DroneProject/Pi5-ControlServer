@@ -8,5 +8,8 @@ kdronePipeline(
     release: '''
         cmake --preset Release
         cmake --build --preset Release
-    '''
+        tar -C build/Release -czf build/Release/Pi5-ControlServer.tar.gz Pi5-ControlServer config.yaml Web
+    ''',
+    // 서버는 실행 파일 옆의 config.yaml과 Web/을 읽으므로 함께 압축해 올린다.
+    upload: 'build/Release/Pi5-ControlServer.tar.gz'
 )
