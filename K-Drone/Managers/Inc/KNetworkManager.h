@@ -27,7 +27,8 @@ private:
     // 결과와 실패한 원인은 로그로 남긴다.
     [[nodiscard]] bool OpenServer(KServerContext &server);
     void CloseServer(KServerContext &server);
-    void Run(KServerContext &server, const std::stop_token stopToken);
+    void RunDrone(const std::stop_token stopToken);
+    void RunWeb(const std::stop_token stopToken);
 
     void OnConnect(KServerContext &server);
     void OnReceiveUDP(const KServerContext &server);

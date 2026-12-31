@@ -12,7 +12,6 @@ namespace KDrone
 // 종료 요청과 오래된 웹 연결을 확인하는 주기.
 constexpr std::chrono::milliseconds EPOLL_TIMEOUT{200};
 constexpr std::size_t MAX_EPOLL_EVENTS = 16;
-// 접속을 받지 못했을 때 다시 시도하기까지 쉬는 시간.
 constexpr std::chrono::milliseconds ACCEPT_RETRY_DELAY{200};
 
 // UDP 패킷 하나에 담을 수 있는 최대 크기.
@@ -83,7 +82,8 @@ bool KNetworkManager::OpenServer(KServerContext &server)
     const KServerConfig &config = server.config;
     const std::string address = std::format("{}:{}", config.address, config.port);
     KSocket opened = KSocket::Open(config);
-    if (!opened.IsValid() || !server.epoll.Add(opened.GetSocketFd()))
+    const bool isAdded = opened.IsValid() && server.epoll.Add(opened.GetSocketFd());
+    if (!isAdded)
     {
         KLOG_ERROR("[%s] 열지 못했습니다: %s (%s %s)", config.name.c_str(), std::strerror(errno),
                    GetProtocolName(config.protocol), address.c_str());
@@ -98,7 +98,14 @@ bool KNetworkManager::OpenServer(KServerContext &server)
     }
 
     server.socket = std::move(opened);
-    server.thread = std::jthread([this, &server](const std::stop_token stopToken) { Run(server, stopToken); });
+    if (server.type == KSessionType::DRONE)
+    {
+        server.thread = std::jthread([this](const std::stop_token stopToken) { RunDrone(stopToken); });
+    }
+    else
+    {
+        server.thread = std::jthread([this](const std::stop_token stopToken) { RunWeb(stopToken); });
+    }
     KLOG_INFO("[%s] 열었습니다. (%s %s)", config.name.c_str(), GetProtocolName(config.protocol), address.c_str());
     return true;
 }
@@ -117,49 +124,74 @@ void KNetworkManager::CloseServer(KServerContext &server)
     }
 }
 
-void KNetworkManager::Run(KServerContext &server, const std::stop_token stopToken)
+void KNetworkManager::RunDrone(const std::stop_token stopToken)
 {
     std::array<epoll_event, MAX_EPOLL_EVENTS> events;
     while (!stopToken.stop_requested())
     {
-        const int count = server.epoll.Wait(events, EPOLL_TIMEOUT);
+        const int count = drone.epoll.Wait(events, EPOLL_TIMEOUT);
         if (count < 0 && errno != EINTR)
         {
-            KLOG_ERROR("[%s] 멈춥니다: %s", server.config.name.c_str(), std::strerror(errno));
+            KLOG_ERROR("[%s] 멈춥니다: %s", drone.config.name.c_str(), std::strerror(errno));
             return;
         }
 
         for (int index = 0; index < count; ++index)
         {
             const int socketFd = events[index].data.fd;
-            if (socketFd != server.socket.GetSocketFd())
+            if (socketFd != drone.socket.GetSocketFd())
             {
-                KConnection &connection = server.connections.at(socketFd);
-                const bool isConnected =
-                    server.type == KSessionType::DRONE ? OnDroneReady(connection) : OnWebReady(server, connection);
+                const bool isConnected = OnDroneReady(drone.connections.at(socketFd));
                 if (!isConnected)
                 {
-                    server.connections.erase(socketFd);
+                    drone.connections.erase(socketFd);
                 }
             }
-            else if (server.config.protocol == KProtocol::UDP)
+            else if (drone.config.protocol == KProtocol::UDP)
             {
-                OnReceiveUDP(server);
+                OnReceiveUDP(drone);
             }
             else
             {
-                OnConnect(server);
+                OnConnect(drone);
+            }
+        }
+    }
+}
+
+void KNetworkManager::RunWeb(const std::stop_token stopToken)
+{
+    std::array<epoll_event, MAX_EPOLL_EVENTS> events;
+    while (!stopToken.stop_requested())
+    {
+        const int count = web.epoll.Wait(events, EPOLL_TIMEOUT);
+        if (count < 0 && errno != EINTR)
+        {
+            KLOG_ERROR("[%s] 멈춥니다: %s", web.config.name.c_str(), std::strerror(errno));
+            return;
+        }
+
+        for (int index = 0; index < count; ++index)
+        {
+            const int socketFd = events[index].data.fd;
+            if (socketFd == web.socket.GetSocketFd())
+            {
+                OnConnect(web);
+                continue;
+            }
+
+            const bool isConnected = OnWebReady(web, web.connections.at(socketFd));
+            if (!isConnected)
+            {
+                web.connections.erase(socketFd);
             }
         }
 
-        if (server.type == KSessionType::WEB)
-        {
-            // 시간 안에 요청을 끝내지 않은 연결을 끊는다.
-            const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-            const std::chrono::seconds timeout = KConfig::GetInstance().GetWebConfig().clientTimeout;
-            std::erase_if(server.connections,
-                          [now, timeout](const auto &item) { return now - item.second.connectedAt >= timeout; });
-        }
+        // 시간 안에 요청을 끝내지 않은 연결을 끊는다.
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        const std::chrono::seconds timeout = KConfig::GetInstance().GetWebConfig().clientTimeout;
+        std::erase_if(web.connections,
+                      [now, timeout](const auto &item) { return now - item.second.connectedAt >= timeout; });
     }
 }
 
@@ -193,7 +225,9 @@ void KNetworkManager::OnConnect(KServerContext &server)
     }
 
     const int socketFd = accepted.GetSocketFd();
-    if ((isDrone && !SetKeepalive(socketFd)) || !server.epoll.Add(socketFd))
+    const bool isReady = !isDrone || SetKeepalive(socketFd);
+    const bool isAdded = isReady && server.epoll.Add(socketFd);
+    if (!isAdded)
     {
         KLOG_WARN("[%s] 접속을 설정하지 못해 끊습니다: %s (%s)", name, address.c_str(), std::strerror(errno));
         return;
