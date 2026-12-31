@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | `K-Drone/` | 직접 작성하는 코드 (`App/Inc`, `App/Src`, `Utils`) | 자유 |
 | `ClientTest/` | 서버를 확인하는 테스트용 클라이언트. 서버 실행 파일에는 넣지 않는다 | 자유 |
+| `External/Common-NetworkLib/` | 장치 공용 통신 프로토콜(Git 서브모듈). 패킷 정의와 직렬화는 여기 것을 쓴다 | 원본 저장소에서만 |
 | `build/` | CMake 빌드 산출물 | 커밋하지 않는다 |
 
 - `K-Drone/` 폴더는 `CMakeLists.txt`의 `KDRONE_SOURCES`(소스, `폴더/*.cpp` 형태), `KDRONE_INCLUDE_DIRS`(헤더) 목록에 등록한다. 등록된 소스 폴더 안의 `.cpp`는 자동 포함되므로 파일 추가 때는 CMake를 수정하지 않고, 새 폴더를 만들 때만 목록에 추가한다.

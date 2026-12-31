@@ -8,6 +8,7 @@ WORKDIR /src
 COPY CMakeLists.txt CMakePresets.json config.yaml ./
 COPY K-Drone/ K-Drone/
 COPY ClientTest/ ClientTest/
+COPY External/ External/
 COPY Web/ Web/
 # 빌드 폴더를 Docker 캐시에 남겨 바뀐 소스만 다시 컴파일한다. 캐시는 이미지에 들어가지 않으므로 결과만 꺼낸다.
 RUN --mount=type=cache,target=/src/build \

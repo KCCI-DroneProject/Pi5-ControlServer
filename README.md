@@ -20,6 +20,18 @@ Raspberry Pi 5에서 동작하는 K-Drone 관제 서버. (C++20)
 
 Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 다시 로그인한다.
 
+## 공용 통신 라이브러리
+
+패킷 정의와 직렬화는 서브모듈 `External/Common-NetworkLib`에 있다. 다른 장치와 함께 쓰므로 원본 저장소에서 고친다.
+
+`make build`, `make run`, `make client`, `make up`은 서브모듈도 함께 받는다. `make` 없이 CMake로 빌드하려면 먼저 `git submodule update --init`을 실행한다.
+
+최신 커밋으로 올릴 때는 아래를 실행하고 바뀐 `External/Common-NetworkLib`를 커밋한다.
+
+```bash
+git submodule update --remote External/Common-NetworkLib
+```
+
 ## 서버 명령
 
 `make console`이나 `make run`으로 연 창에 입력한다.

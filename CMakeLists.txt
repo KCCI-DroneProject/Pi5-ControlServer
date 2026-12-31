@@ -38,6 +38,12 @@ find_package(spdlog REQUIRED)
 # sudo apt install libyaml-cpp-dev
 find_package(yaml-cpp REQUIRED)
 
+# 장치들이 함께 쓰는 통신 프로토콜. (Git 서브모듈)
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/External/Common-NetworkLib/CMakeLists.txt")
+    message(FATAL_ERROR "서브모듈이 없습니다. 'git submodule update --init'을 실행하세요.")
+endif()
+add_subdirectory(External/Common-NetworkLib)
+
 add_executable(${PROJECT_NAME} ${KDRONE_SOURCE_FILES})
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${KDRONE_INCLUDE_DIRS})
@@ -47,7 +53,7 @@ target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 # Release는 Pi5(Cortex-A76) 전용으로 최적화한다. 이 빌드는 다른 CPU에서 실행되지 않을 수 있다.
 target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Release>:-mcpu=cortex-a76>)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads spdlog::spdlog yaml-cpp::yaml-cpp)
+target_link_libraries(${PROJECT_NAME} PRIVATE KNetwork Threads::Threads spdlog::spdlog yaml-cpp::yaml-cpp)
 
 # 서버는 실행 파일 옆의 config.yaml과 Web/을 읽는다. 원본을 고치면 다음 빌드 때 다시 복사된다.
 configure_file(config.yaml config.yaml COPYONLY)

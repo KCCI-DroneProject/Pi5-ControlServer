@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup build run up update down restart logs status console client
+.PHONY: help setup submodule build run up update down restart logs status console client
 
 # 컨테이너가 logs/에 쓸 수 있게 지금 사용자로 실행한다. (docker-compose.yml의 user)
 # sudo make로 실행해도 root가 아니라 sudo를 부른 사용자로 맞춘다.
@@ -16,14 +16,18 @@ setup: ## 빌드에 필요한 패키지가 없으면 설치 (build, run, client�
 		echo "필요한 패키지를 설치합니다: $(PACKAGES)"; \
 		sudo apt-get update && sudo apt-get install -y $(PACKAGES); }
 
-build: setup ## 로컬에서 Debug 빌드
+# 저장소에 적힌 커밋으로 맞춘다. 이미 맞으면 네트워크를 쓰지 않는다.
+submodule: ## 공용 통신 라이브러리 받기 (build, run, client, up이 먼저 부른다)
+	git submodule update --init
+
+build: setup submodule ## 로컬에서 Debug 빌드
 	cmake --preset Debug
 	cmake --build --preset Debug
 
 run: build ## 로컬에서 Debug 빌드하고 실행
 	./build/Debug/Pi5-ControlServer
 
-up: ## Docker로 Release 빌드하고 백그라운드 실행
+up: submodule ## Docker로 Release 빌드하고 백그라운드 실행
 	docker compose up -d --build
 
 # 받기에 실패하면 여기서 멈춰 기존 서버가 계속 돈다. 받은 Makefile로 실행하려고 make를 다시 부른다.
