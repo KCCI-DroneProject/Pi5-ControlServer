@@ -10,8 +10,8 @@ class KDashboard final
 public:
     KDashboard() = delete;
 
-    // fileServer는 OTA 화면이 버전 목록을 읽을 Pi5-FileServer 주소다.
-    [[nodiscard]] static std::string MakeResponse(const std::string_view request, const KDroneStatus &status,
-                                                  const std::string &fileServer);
+    // inFileServer는 OTA 화면이 버전 목록을 읽을 Pi5-FileServer 주소다.
+    [[nodiscard]] static std::string MakeResponse(const std::string_view inRequest, const KDroneStatus &inStatus,
+                                                  const std::string &inFileServer);
 };
 } // namespace KDrone

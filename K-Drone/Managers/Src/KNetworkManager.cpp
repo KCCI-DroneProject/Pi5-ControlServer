@@ -60,11 +60,11 @@ bool KNetworkManager::Open()
     return true;
 }
 
-bool KNetworkManager::SetDroneConfig(const KServerConfig &newConfig)
+bool KNetworkManager::SetDroneConfig(const KServerConfig &inNewConfig)
 {
     const KServerConfig oldConfig = drone.config;
     CloseServer(drone);
-    drone.config = newConfig;
+    drone.config = inNewConfig;
     if (OpenServer(drone))
     {
         return true;
@@ -78,12 +78,12 @@ bool KNetworkManager::SetDroneConfig(const KServerConfig &newConfig)
     return false;
 }
 
-bool KNetworkManager::OpenServer(KServerContext &server)
+bool KNetworkManager::OpenServer(KServerContext &inOutServer)
 {
-    const KServerConfig &config = server.config;
+    const KServerConfig &config = inOutServer.config;
     const std::string address = std::format("{}:{}", config.address, config.port);
     KSocket opened = KSocket::Open(config);
-    const bool isAdded = opened.IsValid() && server.epoll.Add(opened.GetSocketFd());
+    const bool isAdded = opened.IsValid() && inOutServer.epoll.Add(opened.GetSocketFd());
     if (!isAdded)
     {
         KLOG_ERROR("[%s] 열지 못했습니다: %s (%s %s)", config.name.c_str(), std::strerror(errno),
@@ -91,34 +91,34 @@ bool KNetworkManager::OpenServer(KServerContext &server)
         return false;
     }
 
-    if (server.type == KSessionType::DRONE)
+    if (inOutServer.type == KSessionType::DRONE)
     {
         std::scoped_lock lock(mutex);
         droneStatus.protocol = config.protocol;
         droneStatus.openAddress = address;
     }
 
-    server.socket = std::move(opened);
-    if (server.type == KSessionType::DRONE)
+    inOutServer.socket = std::move(opened);
+    if (inOutServer.type == KSessionType::DRONE)
     {
-        server.thread = std::jthread([this](const std::stop_token stopToken) { RunDrone(stopToken); });
+        inOutServer.thread = std::jthread([this](const std::stop_token stopToken) { RunDrone(stopToken); });
     }
     else
     {
-        server.thread = std::jthread([this](const std::stop_token stopToken) { RunWeb(stopToken); });
+        inOutServer.thread = std::jthread([this](const std::stop_token stopToken) { RunWeb(stopToken); });
     }
     KLOG_INFO("[%s] 열었습니다. (%s %s)", config.name.c_str(), GetProtocolName(config.protocol), address.c_str());
     return true;
 }
 
-void KNetworkManager::CloseServer(KServerContext &server)
+void KNetworkManager::CloseServer(KServerContext &inOutServer)
 {
     // 스레드가 소켓을 쓰므로 끝날 때까지 기다린 뒤 닫는다.
-    server.thread = std::jthread();
-    server.connections.clear();
-    server.socket = KSocket();
+    inOutServer.thread = std::jthread();
+    inOutServer.connections.clear();
+    inOutServer.socket = KSocket();
 
-    if (server.type == KSessionType::DRONE)
+    if (inOutServer.type == KSessionType::DRONE)
     {
         std::scoped_lock lock(mutex);
         droneStatus.openAddress.clear();
@@ -196,10 +196,10 @@ void KNetworkManager::RunWeb(const std::stop_token stopToken)
     }
 }
 
-void KNetworkManager::OnConnect(KServerContext &server)
+void KNetworkManager::OnConnect(KServerContext &inOutServer)
 {
-    const char *const name = server.config.name.c_str();
-    KSocket accepted = server.socket.Accept();
+    const char *const name = inOutServer.config.name.c_str();
+    KSocket accepted = inOutServer.socket.Accept();
     if (!accepted.IsValid())
     {
         if (errno != EAGAIN && errno != EINTR && errno != ECONNABORTED)
@@ -212,11 +212,11 @@ void KNetworkManager::OnConnect(KServerContext &server)
     }
 
     // 브라우저는 요청마다 새로 접속하므로 접속 로그는 드론만 남긴다.
-    const bool isDrone = server.type == KSessionType::DRONE;
+    const bool isDrone = inOutServer.type == KSessionType::DRONE;
     const std::string address = accepted.GetPeerAddress();
     const std::size_t maxClients = isDrone ? KConfig::GetInstance().GetDroneConfig().maxClients
                                            : KConfig::GetInstance().GetWebConfig().maxClients;
-    if (server.connections.size() >= maxClients)
+    if (inOutServer.connections.size() >= maxClients)
     {
         if (isDrone)
         {
@@ -227,14 +227,14 @@ void KNetworkManager::OnConnect(KServerContext &server)
 
     const int socketFd = accepted.GetSocketFd();
     const bool isReady = !isDrone || SetKeepalive(socketFd);
-    const bool isAdded = isReady && server.epoll.Add(socketFd);
+    const bool isAdded = isReady && inOutServer.epoll.Add(socketFd);
     if (!isAdded)
     {
         KLOG_WARN("[%s] 접속을 설정하지 못해 끊습니다: %s (%s)", name, address.c_str(), std::strerror(errno));
         return;
     }
 
-    KConnection &connection = server.connections[socketFd];
+    KConnection &connection = inOutServer.connections[socketFd];
     connection.socket = std::move(accepted);
     connection.connectedAt = std::chrono::steady_clock::now();
     if (isDrone)
@@ -243,11 +243,11 @@ void KNetworkManager::OnConnect(KServerContext &server)
     }
 }
 
-void KNetworkManager::OnReceiveUDP(const KServerContext &server)
+void KNetworkManager::OnReceiveUDP(const KServerContext &inServer)
 {
     std::array<char, MAX_DATAGRAM_BYTES> buffer;
     sockaddr_in sender{};
-    const ssize_t size = server.socket.ReceiveFrom(buffer, sender);
+    const ssize_t size = inServer.socket.ReceiveFrom(buffer, sender);
     if (size < 0)
     {
         if (errno != EAGAIN && errno != EINTR)
@@ -263,14 +263,14 @@ void KNetworkManager::OnReceiveUDP(const KServerContext &server)
     KPacketHandler::ProcessPacket(packet, address);
 }
 
-bool KNetworkManager::OnDroneReady(KConnection &connection)
+bool KNetworkManager::OnDroneReady(KConnection &inOutConnection)
 {
     std::array<char, DRONE_BUFFER_BYTES> buffer;
-    const ssize_t size = connection.socket.Receive(buffer);
+    const ssize_t size = inOutConnection.socket.Receive(buffer);
     if (size > 0)
     {
-        connection.received.append(buffer.data(), static_cast<std::size_t>(size));
-        const bool isValid = ProcessStream(connection);
+        inOutConnection.received.append(buffer.data(), static_cast<std::size_t>(size));
+        const bool isValid = ProcessStream(inOutConnection);
         return isValid;
     }
 
@@ -283,11 +283,11 @@ bool KNetworkManager::OnDroneReady(KConnection &connection)
     return false;
 }
 
-bool KNetworkManager::ProcessStream(KConnection &connection)
+bool KNetworkManager::ProcessStream(KConnection &inOutConnection)
 {
     // TCP는 패킷이 나뉘거나 붙어서 올 수 있으므로 다 온 것만 하나씩 꺼낸다.
-    const std::string address = connection.socket.GetPeerAddress();
-    std::string_view remaining = connection.received;
+    const std::string address = inOutConnection.socket.GetPeerAddress();
+    std::string_view remaining = inOutConnection.received;
     while (true)
     {
         std::size_t packetSize = 0;
@@ -305,20 +305,20 @@ bool KNetworkManager::ProcessStream(KConnection &connection)
         KPacketHandler::ProcessPacket(remaining.substr(0, packetSize), address);
         remaining.remove_prefix(packetSize);
     }
-    connection.received.erase(0, connection.received.size() - remaining.size());
+    inOutConnection.received.erase(0, inOutConnection.received.size() - remaining.size());
     return true;
 }
 
-bool KNetworkManager::OnWebReady(const KServerContext &server, KConnection &connection)
+bool KNetworkManager::OnWebReady(const KServerContext &inServer, KConnection &inOutConnection)
 {
-    if (!connection.sending.empty())
+    if (!inOutConnection.sending.empty())
     {
-        const bool isConnected = SendResponse(server, connection);
+        const bool isConnected = SendResponse(inServer, inOutConnection);
         return isConnected;
     }
 
     std::array<char, WEB_BUFFER_BYTES> buffer;
-    const ssize_t size = connection.socket.Receive(buffer);
+    const ssize_t size = inOutConnection.socket.Receive(buffer);
     if (size < 0)
     {
         return errno == EAGAIN || errno == EINTR;
@@ -330,16 +330,16 @@ bool KNetworkManager::OnWebReady(const KServerContext &server, KConnection &conn
     }
 
     // 브라우저는 요청마다 포트가 바뀌므로 IP로만 구분한다.
-    const std::string address = connection.socket.GetPeerAddress();
+    const std::string address = inOutConnection.socket.GetPeerAddress();
     KSessionManager::GetInstance().Update(KSessionType::WEB, address.substr(0, address.find(':')));
 
-    connection.received.append(buffer.data(), static_cast<std::size_t>(size));
-    if (connection.received.size() > KConfig::GetInstance().GetWebConfig().maxRequestBytes)
+    inOutConnection.received.append(buffer.data(), static_cast<std::size_t>(size));
+    if (inOutConnection.received.size() > KConfig::GetInstance().GetWebConfig().maxRequestBytes)
     {
         return false;
     }
 
-    if (!KHttp::IsComplete(connection.received))
+    if (!KHttp::IsComplete(inOutConnection.received))
     {
         return true;
     }
@@ -350,17 +350,17 @@ bool KNetworkManager::OnWebReady(const KServerContext &server, KConnection &conn
         status = droneStatus;
     }
     const std::string &fileServer = KConfig::GetInstance().GetWebConfig().fileServer;
-    connection.sending = KDashboard::MakeResponse(connection.received, status, fileServer);
-    const bool isConnected = SendResponse(server, connection);
+    inOutConnection.sending = KDashboard::MakeResponse(inOutConnection.received, status, fileServer);
+    const bool isConnected = SendResponse(inServer, inOutConnection);
     return isConnected;
 }
 
-bool KNetworkManager::SendResponse(const KServerContext &server, KConnection &connection)
+bool KNetworkManager::SendResponse(const KServerContext &inServer, KConnection &inOutConnection)
 {
-    while (connection.sentSize < connection.sending.size())
+    while (inOutConnection.sentSize < inOutConnection.sending.size())
     {
-        const std::string_view remaining = std::string_view(connection.sending).substr(connection.sentSize);
-        const ssize_t sent = connection.socket.Send(remaining);
+        const std::string_view remaining = std::string_view(inOutConnection.sending).substr(inOutConnection.sentSize);
+        const ssize_t sent = inOutConnection.socket.Send(remaining);
         if (sent < 0)
         {
             if (errno != EAGAIN && errno != EINTR)
@@ -368,26 +368,26 @@ bool KNetworkManager::SendResponse(const KServerContext &server, KConnection &co
                 return false;
             }
             // 전송 버퍼가 찼으므로 다시 보낼 수 있을 때 이어서 보낸다.
-            const bool isModified = server.epoll.Modify(connection.socket.GetSocketFd(), EPOLLOUT);
+            const bool isModified = inServer.epoll.Modify(inOutConnection.socket.GetSocketFd(), EPOLLOUT);
             return isModified;
         }
-        connection.sentSize += static_cast<std::size_t>(sent);
+        inOutConnection.sentSize += static_cast<std::size_t>(sent);
     }
     // 요청 하나에 답하면 연결을 끊는다.
     return false;
 }
 
-void KNetworkManager::AddDroneData(const std::size_t size, const std::string &sender)
+void KNetworkManager::AddDroneData(const std::size_t size, const std::string &inSender)
 {
     {
         std::scoped_lock lock(mutex);
         ++droneStatus.packetCount;
         droneStatus.byteCount += size;
-        droneStatus.lastSender = sender;
+        droneStatus.lastSender = inSender;
         droneStatus.lastReceived = std::chrono::steady_clock::now();
     }
-    KSessionManager::GetInstance().Update(KSessionType::DRONE, sender);
+    KSessionManager::GetInstance().Update(KSessionType::DRONE, inSender);
 
-    KLOG_DEBUG("%zu바이트를 받았습니다. (%s)", size, sender.c_str());
+    KLOG_DEBUG("%zu바이트를 받았습니다. (%s)", size, inSender.c_str());
 }
 } // namespace KDrone

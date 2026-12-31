@@ -23,8 +23,9 @@ C++20까지 사용한다. "내가 알던 C++이 아닌데" 싶으면 모던 C++�
 | 대상 | 규칙 | 예시 |
 | --- | --- | --- |
 | 네임스페이스 | `KDrone` 하나로 통합. 안에 네임스페이스를 또 만들지 않는다 | `namespace KDrone { ... }` |
-| 변수·매개변수·멤버 변수 | camelCase | `xPos`, `yPos`, `zPos` |
-| 멤버와 이름이 겹치는 매개변수 | 앞에 `_`를 붙임 | `KPoint(const int _xPos) : xPos(_xPos)` |
+| 변수·멤버 변수 | camelCase | `xPos`, `yPos`, `zPos` |
+| 매개변수 | 정수·enum 등 값으로 복사하는 매개변수는 접두사 없이 camelCase. 참조·포인터·뷰(`span`, `string_view`)는 읽기만 하면 `in`, 함수가 값을 채우면 `out`, 읽고 고치면 `inOut` 접두사 + PascalCase | `port`, `inPacket`, `outPacketSize`, `inOutConnection` |
+| 멤버를 초기화하는 생성자 매개변수 | 멤버 이름 앞에 `_`를 붙임 | `KPoint(const int _xPos) : xPos(_xPos)` |
 | 함수·멤버 함수 | PascalCase | `GetXPos()`, `SetSpeed()` |
 | 이벤트 함수 | 함수 규칙 + `On` 접두사 | `OnCollision()`, `OnLowBattery()`, `OnSignalLost()` |
 | 클래스·구조체 | `K` + PascalCase | `KPoint`, `KMotor` |

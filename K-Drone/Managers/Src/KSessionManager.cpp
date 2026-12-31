@@ -10,11 +10,11 @@ void KSessionManager::Deinit()
     sessions.clear();
 }
 
-void KSessionManager::Update(const KSessionType type, const std::string &address)
+void KSessionManager::Update(const KSessionType type, const std::string &inAddress)
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     std::scoped_lock lock(mutex);
-    const auto found = sessions.find(address);
+    const auto found = sessions.find(inAddress);
     if (found != sessions.end())
     {
         found->second.lastReceived = now;
@@ -24,7 +24,7 @@ void KSessionManager::Update(const KSessionType type, const std::string &address
     RemoveOldSessions();
     if (sessions.size() < KConfig::GetInstance().GetSessionConfig().maxSessions)
     {
-        sessions[address] = {type, address, now};
+        sessions[inAddress] = {type, inAddress, now};
     }
 }
 

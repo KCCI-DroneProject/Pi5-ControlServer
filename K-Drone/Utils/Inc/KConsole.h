@@ -16,7 +16,7 @@ public:
     void Update();
 
 private:
-    void OnInput(const std::string_view input);
+    void OnInput(const std::string_view inInput);
 
     int inputFd = STDIN_FILENO;
     std::string line;

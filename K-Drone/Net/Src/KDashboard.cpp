@@ -31,58 +31,58 @@ static std::string MakePageResponse()
     return response;
 }
 
-static std::string MakeStatusJson(const KDroneStatus &status, const std::string &fileServer)
+static std::string MakeStatusJson(const KDroneStatus &inStatus, const std::string &inFileServer)
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     const std::chrono::milliseconds uptime = std::chrono::duration_cast<std::chrono::milliseconds>(now - startTime);
 
     // 문자열은 모두 버전이나 검사를 거친 주소라 따로 이스케이프하지 않는다.
     std::string lastPacket = "null";
-    if (status.packetCount > 0)
+    if (inStatus.packetCount > 0)
     {
         const std::chrono::milliseconds elapsed =
-            std::chrono::duration_cast<std::chrono::milliseconds>(now - status.lastReceived);
-        lastPacket = std::format(R"({{"sender":"{}","elapsedMs":{}}})", status.lastSender, elapsed.count());
+            std::chrono::duration_cast<std::chrono::milliseconds>(now - inStatus.lastReceived);
+        lastPacket = std::format(R"({{"sender":"{}","elapsedMs":{}}})", inStatus.lastSender, elapsed.count());
     }
 
     const std::string json = std::format(
         R"({{"version":"{}","uptimeMs":{},"protocol":"{}","address":"{}","packets":{},"bytes":{},"lastPacket":{},"fileServer":"{}"}})",
-        K_CONTROL_SERVER_VERSION, uptime.count(), GetProtocolName(status.protocol), status.openAddress,
-        status.packetCount, status.byteCount, lastPacket, fileServer);
+        K_CONTROL_SERVER_VERSION, uptime.count(), GetProtocolName(inStatus.protocol), inStatus.openAddress,
+        inStatus.packetCount, inStatus.byteCount, lastPacket, inFileServer);
     return json;
 }
 
 // 본문에 적힌 명령을 콘솔에 입력한 것처럼 실행한다.
-static std::string MakeCommandResponse(const std::string_view request)
+static std::string MakeCommandResponse(const std::string_view inRequest)
 {
     // 다른 사이트가 이 페이지를 보는 사람의 브라우저로 명령을 보내지 못하게 한다. 브라우저가 아니면 Origin이 없다.
-    const std::string_view origin = KHttp::FindHeader(request, "Origin");
+    const std::string_view origin = KHttp::FindHeader(inRequest, "Origin");
     std::string response;
-    if (!origin.empty() && origin != std::format("http://{}", KHttp::FindHeader(request, "Host")))
+    if (!origin.empty() && origin != std::format("http://{}", KHttp::FindHeader(inRequest, "Host")))
     {
         response = KHttp::FormatResponse("403 Forbidden", "text/plain", "다른 사이트에서 보낸 명령입니다.\n");
     }
     else
     {
-        const std::string output = KCmd::Execute(KHttp::GetBody(request));
+        const std::string output = KCmd::Execute(KHttp::GetBody(inRequest));
         response = KHttp::FormatResponse("200 OK", "text/plain", output);
     }
     return response;
 }
 
-std::string KDashboard::MakeResponse(const std::string_view request, const KDroneStatus &status,
-                                     const std::string &fileServer)
+std::string KDashboard::MakeResponse(const std::string_view inRequest, const KDroneStatus &inStatus,
+                                     const std::string &inFileServer)
 {
     std::string_view method;
     std::string_view path;
     std::string response;
-    if (!KHttp::ParseRequest(request, method, path))
+    if (!KHttp::ParseRequest(inRequest, method, path))
     {
         response = KHttp::FormatResponse("400 Bad Request", "text/plain", "잘못된 요청입니다.\n");
     }
     else if (method == "POST" && path == "/api/command")
     {
-        response = MakeCommandResponse(request);
+        response = MakeCommandResponse(inRequest);
     }
     else if (method != "GET")
     {
@@ -90,7 +90,7 @@ std::string KDashboard::MakeResponse(const std::string_view request, const KDron
     }
     else if (path == "/api/status")
     {
-        response = KHttp::FormatResponse("200 OK", "application/json", MakeStatusJson(status, fileServer));
+        response = KHttp::FormatResponse("200 OK", "application/json", MakeStatusJson(inStatus, inFileServer));
     }
     else if (path == "/")
     {

@@ -4,38 +4,38 @@ namespace KDrone
 {
 constexpr std::string_view HEADER_END = "\r\n\r\n";
 
-bool KHttp::IsComplete(const std::string_view request)
+bool KHttp::IsComplete(const std::string_view inRequest)
 {
-    if (request.find(HEADER_END) == std::string_view::npos)
+    if (inRequest.find(HEADER_END) == std::string_view::npos)
     {
         return false;
     }
 
-    const std::string_view lengthText = FindHeader(request, "Content-Length");
+    const std::string_view lengthText = FindHeader(inRequest, "Content-Length");
     std::size_t length = 0;
     std::from_chars(lengthText.data(), lengthText.data() + lengthText.size(), length);
-    const std::string_view body = GetBody(request);
+    const std::string_view body = GetBody(inRequest);
     return body.size() >= length;
 }
 
-bool KHttp::ParseRequest(const std::string_view request, std::string_view &method, std::string_view &path)
+bool KHttp::ParseRequest(const std::string_view inRequest, std::string_view &outMethod, std::string_view &outPath)
 {
-    const std::string_view line = request.substr(0, request.find("\r\n"));
+    const std::string_view line = inRequest.substr(0, inRequest.find("\r\n"));
     const std::size_t methodEnd = line.find(' ');
     if (methodEnd == std::string_view::npos)
     {
         return false;
     }
 
-    method = line.substr(0, methodEnd);
-    path = line.substr(methodEnd + 1);
-    path = path.substr(0, path.find_first_of(" ?"));
+    outMethod = line.substr(0, methodEnd);
+    outPath = line.substr(methodEnd + 1);
+    outPath = outPath.substr(0, outPath.find_first_of(" ?"));
     return true;
 }
 
-std::string_view KHttp::FindHeader(const std::string_view request, const std::string_view name)
+std::string_view KHttp::FindHeader(const std::string_view inRequest, const std::string_view inName)
 {
-    std::string_view lines = request.substr(0, request.find(HEADER_END));
+    std::string_view lines = inRequest.substr(0, inRequest.find(HEADER_END));
     while (true)
     {
         // 첫 줄은 요청 줄이므로 건너뛴다.
@@ -48,7 +48,7 @@ std::string_view KHttp::FindHeader(const std::string_view request, const std::st
 
         const std::string_view line = lines.substr(0, lines.find("\r\n"));
         const std::size_t nameEnd = line.find(':');
-        if (nameEnd != name.size() || strncasecmp(line.data(), name.data(), name.size()) != 0)
+        if (nameEnd != inName.size() || strncasecmp(line.data(), inName.data(), inName.size()) != 0)
         {
             continue;
         }
@@ -59,18 +59,18 @@ std::string_view KHttp::FindHeader(const std::string_view request, const std::st
     }
 }
 
-std::string_view KHttp::GetBody(const std::string_view request)
+std::string_view KHttp::GetBody(const std::string_view inRequest)
 {
-    const std::size_t headerEnd = request.find(HEADER_END);
+    const std::size_t headerEnd = inRequest.find(HEADER_END);
     if (headerEnd == std::string_view::npos)
     {
         return {};
     }
-    return request.substr(headerEnd + HEADER_END.size());
+    return inRequest.substr(headerEnd + HEADER_END.size());
 }
 
-std::string KHttp::FormatResponse(const std::string_view status, const std::string_view contentType,
-                                  const std::string_view body)
+std::string KHttp::FormatResponse(const std::string_view inStatus, const std::string_view inContentType,
+                                  const std::string_view inBody)
 {
     const std::string response = std::format("HTTP/1.1 {}\r\n"
                                              "Content-Type: {}; charset=utf-8\r\n"
@@ -80,7 +80,7 @@ std::string KHttp::FormatResponse(const std::string_view status, const std::stri
                                              "Connection: close\r\n"
                                              "\r\n"
                                              "{}",
-                                             status, contentType, body.size(), body);
+                                             inStatus, inContentType, inBody.size(), inBody);
     return response;
 }
 } // namespace KDrone

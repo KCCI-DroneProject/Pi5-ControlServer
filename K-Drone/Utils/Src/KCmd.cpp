@@ -4,10 +4,10 @@ namespace KDrone
 {
 constexpr std::string_view BLANKS = " \t\r";
 
-static bool IsSameName(const std::string_view left, const std::string_view right)
+static bool IsSameName(const std::string_view inLeft, const std::string_view inRight)
 {
     const auto toLower = [](const unsigned char character) { return std::tolower(character); };
-    const bool isSame = std::ranges::equal(left, right, {}, toLower, toLower);
+    const bool isSame = std::ranges::equal(inLeft, inRight, {}, toLower, toLower);
     return isSame;
 }
 
@@ -21,31 +21,31 @@ KCmdItem::KCmdItem(const char *_group, const char *_desc) : KCmdItem(_group, "<c
 {
 }
 
-void KCmd::Register(KCmdItem &item)
+void KCmd::Register(KCmdItem &inOutItem)
 {
     if (first == nullptr)
     {
-        first = &item;
+        first = &inOutItem;
     }
     else
     {
-        tail->next = &item;
+        tail->next = &inOutItem;
     }
-    tail = &item;
+    tail = &inOutItem;
 }
 
-std::string KCmd::Execute(std::string_view line)
+std::string KCmd::Execute(std::string_view inLine)
 {
     std::scoped_lock lock(mutex);
     output.clear();
 
-    const std::string_view group = NextWord(line);
+    const std::string_view group = NextWord(inLine);
     if (group.empty())
     {
         return "";
     }
 
-    const std::string_view name = NextWord(line);
+    const std::string_view name = NextWord(inLine);
     bool isKnownGroup = false;
     for (const KCmdItem *item = first; item != nullptr; item = item->next)
     {
@@ -56,7 +56,7 @@ std::string KCmd::Execute(std::string_view line)
         isKnownGroup = true;
         if (item->handler != nullptr && IsSameName(name, item->name))
         {
-            if (!item->handler(line))
+            if (!item->handler(inLine))
             {
                 PrintItem("usage: ", *item);
             }
@@ -80,39 +80,39 @@ std::string KCmd::Execute(std::string_view line)
     return output;
 }
 
-void KCmd::Printf(const char *format, ...)
+void KCmd::Printf(const char *inFormat, ...)
 {
     std::va_list args;
-    va_start(args, format);
+    va_start(args, inFormat);
     std::va_list lengthArgs;
     va_copy(lengthArgs, args);
-    const int length = std::vsnprintf(nullptr, 0, format, lengthArgs);
+    const int length = std::vsnprintf(nullptr, 0, inFormat, lengthArgs);
     va_end(lengthArgs);
 
     if (length > 0)
     {
         const std::size_t offset = output.size();
         output.resize(offset + static_cast<std::size_t>(length));
-        std::vsnprintf(output.data() + offset, static_cast<std::size_t>(length) + 1, format, args);
+        std::vsnprintf(output.data() + offset, static_cast<std::size_t>(length) + 1, inFormat, args);
     }
     va_end(args);
 }
 
-std::string_view KCmd::NextWord(std::string_view &args)
+std::string_view KCmd::NextWord(std::string_view &inOutArgs)
 {
-    const auto skipBlanks = [&args]
-    { args.remove_prefix(std::min(args.find_first_not_of(BLANKS), args.size())); };
+    const auto skipBlanks = [&inOutArgs]
+    { inOutArgs.remove_prefix(std::min(inOutArgs.find_first_not_of(BLANKS), inOutArgs.size())); };
 
     skipBlanks();
-    const std::string_view word = args.substr(0, args.find_first_of(BLANKS));
-    args.remove_prefix(word.size());
+    const std::string_view word = inOutArgs.substr(0, inOutArgs.find_first_of(BLANKS));
+    inOutArgs.remove_prefix(word.size());
     skipBlanks();
     return word;
 }
 
-void KCmd::PrintItem(const char *prefix, const KCmdItem &item)
+void KCmd::PrintItem(const char *inPrefix, const KCmdItem &inItem)
 {
-    const char *const separator = item.usage[0] == '\0' ? "" : " ";
-    Printf("%s%s %s%s%s - %s\n", prefix, item.group, item.name, separator, item.usage, item.desc);
+    const char *const separator = inItem.usage[0] == '\0' ? "" : " ";
+    Printf("%s%s %s%s%s - %s\n", inPrefix, inItem.group, inItem.name, separator, inItem.usage, inItem.desc);
 }
 } // namespace KDrone

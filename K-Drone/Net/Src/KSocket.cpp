@@ -19,16 +19,16 @@ KSocket &KSocket::operator=(KSocket &&other) noexcept
     return *this;
 }
 
-KSocket KSocket::Open(const KServerConfig &config)
+KSocket KSocket::Open(const KServerConfig &inConfig)
 {
     sockaddr_in address{};
-    if (!KNetworkUtil::ParseAddress(config.address, config.port, address))
+    if (!KNetworkUtil::ParseAddress(inConfig.address, inConfig.port, address))
     {
         errno = EINVAL;
         return {};
     }
 
-    const bool isTCP = config.protocol == KProtocol::TCP;
+    const bool isTCP = inConfig.protocol == KProtocol::TCP;
     const int type = isTCP ? SOCK_STREAM : SOCK_DGRAM;
     KSocket opened(socket(AF_INET, type | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
     if (!opened.IsValid())
@@ -62,10 +62,10 @@ KSocket KSocket::Accept() const
 }
 
 #pragma region 클라이언트 전용 (ClientTest)
-KSocket KSocket::Connect(const std::string &address, const std::uint16_t port, const int type)
+KSocket KSocket::Connect(const std::string &inAddress, const std::uint16_t port, const int type)
 {
     sockaddr_in server{};
-    if (!KNetworkUtil::ParseAddress(address, port, server))
+    if (!KNetworkUtil::ParseAddress(inAddress, port, server))
     {
         return {};
     }
@@ -80,24 +80,24 @@ KSocket KSocket::Connect(const std::string &address, const std::uint16_t port, c
 }
 #pragma endregion
 
-ssize_t KSocket::Send(const std::string_view data) const
+ssize_t KSocket::Send(const std::string_view inData) const
 {
     // MSG_NOSIGNAL: 끊긴 상대에게 보내도 SIGPIPE로 프로그램이 죽지 않게 한다.
-    const ssize_t sent = send(socketFd, data.data(), data.size(), MSG_NOSIGNAL | MSG_DONTWAIT);
+    const ssize_t sent = send(socketFd, inData.data(), inData.size(), MSG_NOSIGNAL | MSG_DONTWAIT);
     return sent;
 }
 
-ssize_t KSocket::Receive(const std::span<char> buffer) const
+ssize_t KSocket::Receive(const std::span<char> outBuffer) const
 {
-    const ssize_t received = recv(socketFd, buffer.data(), buffer.size(), 0);
+    const ssize_t received = recv(socketFd, outBuffer.data(), outBuffer.size(), 0);
     return received;
 }
 
-ssize_t KSocket::ReceiveFrom(const std::span<char> buffer, sockaddr_in &sender) const
+ssize_t KSocket::ReceiveFrom(const std::span<char> outBuffer, sockaddr_in &outSender) const
 {
-    sockaddr *const senderAddress = reinterpret_cast<sockaddr *>(&sender);
-    socklen_t senderSize = sizeof(sender);
-    const ssize_t received = recvfrom(socketFd, buffer.data(), buffer.size(), 0, senderAddress, &senderSize);
+    sockaddr *const senderAddress = reinterpret_cast<sockaddr *>(&outSender);
+    socklen_t senderSize = sizeof(outSender);
+    const ssize_t received = recvfrom(socketFd, outBuffer.data(), outBuffer.size(), 0, senderAddress, &senderSize);
     return received;
 }
 

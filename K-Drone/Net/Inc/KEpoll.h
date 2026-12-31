@@ -15,7 +15,7 @@ public:
 
     [[nodiscard]] bool Add(const int socketFd) const;
     [[nodiscard]] bool Modify(const int socketFd, const std::uint32_t eventTypes) const;
-    [[nodiscard]] int Wait(const std::span<epoll_event> events, const std::chrono::milliseconds timeout) const;
+    [[nodiscard]] int Wait(const std::span<epoll_event> outEvents, const std::chrono::milliseconds timeout) const;
 
 private:
     int epollFd;

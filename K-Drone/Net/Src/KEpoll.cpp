@@ -31,11 +31,11 @@ bool KEpoll::Modify(const int socketFd, const std::uint32_t eventTypes) const
     return result == 0;
 }
 
-int KEpoll::Wait(const std::span<epoll_event> events, const std::chrono::milliseconds timeout) const
+int KEpoll::Wait(const std::span<epoll_event> outEvents, const std::chrono::milliseconds timeout) const
 {
-    const int maxEvents = static_cast<int>(events.size());
+    const int maxEvents = static_cast<int>(outEvents.size());
     const int timeoutMs = static_cast<int>(timeout.count());
-    const int count = epoll_wait(epollFd, events.data(), maxEvents, timeoutMs);
+    const int count = epoll_wait(epollFd, outEvents.data(), maxEvents, timeoutMs);
     return count;
 }
 } // namespace KDrone

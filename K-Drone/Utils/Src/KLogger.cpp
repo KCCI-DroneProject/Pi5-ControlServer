@@ -62,8 +62,7 @@ KLogger::~KLogger()
 // main 전에 만들어지고 main이 끝난 뒤 정리된다. 정리된 뒤에 다른 전역 객체의 소멸자가 남기는 로그는 버려진다.
 const KLogger logger;
 
-void WriteLog(const spdlog::level::level_enum level, const char *file, const int line, const char *function,
-              const char *format, ...)
+void WriteLog(const spdlog::level::level_enum level, const char *inFile, const int line, const char *inFunction, const char *inFormat, ...)
 {
     spdlog::logger *const target = spdlog::default_logger_raw();
     // 꺼진 레벨은 문자열을 만들지 않고 바로 끝낸다.
@@ -73,26 +72,26 @@ void WriteLog(const spdlog::level::level_enum level, const char *file, const int
     }
 
     std::va_list args;
-    va_start(args, format);
+    va_start(args, inFormat);
     std::va_list lengthArgs;
     va_copy(lengthArgs, args);
-    const int length = std::vsnprintf(nullptr, 0, format, lengthArgs);
+    const int length = std::vsnprintf(nullptr, 0, inFormat, lengthArgs);
     va_end(lengthArgs);
 
     std::string message;
     if (length >= 0)
     {
         message.resize(static_cast<std::size_t>(length));
-        std::vsnprintf(message.data(), message.size() + 1, format, args);
+        std::vsnprintf(message.data(), message.size() + 1, inFormat, args);
     }
     else
     {
         // 서식을 처리하지 못해도 로그 자체는 잃지 않게 원문을 남긴다.
-        message = format;
+        message = inFormat;
     }
     va_end(args);
 
-    target->log(spdlog::source_loc{file, line, function}, level, spdlog::string_view_t(message));
+    target->log(spdlog::source_loc{inFile, line, inFunction}, level, spdlog::string_view_t(message));
 }
 
 void SetLogLevel(const spdlog::level::level_enum level)

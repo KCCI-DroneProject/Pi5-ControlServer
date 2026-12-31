@@ -12,7 +12,7 @@ public:
     [[nodiscard]] bool Init() override { return true; }
     void Deinit() override;
 
-    void Update(const KSessionType type, const std::string &address);
+    void Update(const KSessionType type, const std::string &inAddress);
     [[nodiscard]] std::vector<KSession> GetSessions();
 
 private:

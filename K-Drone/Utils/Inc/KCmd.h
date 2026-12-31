@@ -26,18 +26,18 @@ class KCmd final
 public:
     KCmd() = delete;
 
-    static void Register(KCmdItem &item);
+    static void Register(KCmdItem &inOutItem);
 
     // 콘솔과 대시보드가 서로 다른 스레드에서 부르므로 한 번에 하나씩 실행한다.
-    [[nodiscard]] static std::string Execute(std::string_view line);
+    [[nodiscard]] static std::string Execute(std::string_view inLine);
 
     // 명령 본문에서 답을 쓴다. 여러 번 부르면 이어 붙는다.
-    [[gnu::format(printf, 1, 2)]] static void Printf(const char *format, ...);
-    // args에서 단어 하나를 떼어낸다. 남은 단어가 없으면 빈 문자열
-    [[nodiscard]] static std::string_view NextWord(std::string_view &args);
+    [[gnu::format(printf, 1, 2)]] static void Printf(const char *inFormat, ...);
+    // inOutArgs에서 단어 하나를 떼어낸다. 남은 단어가 없으면 빈 문자열
+    [[nodiscard]] static std::string_view NextWord(std::string_view &inOutArgs);
 
 private:
-    static void PrintItem(const char *prefix, const KCmdItem &item);
+    static void PrintItem(const char *inPrefix, const KCmdItem &inItem);
 
     static inline KCmdItem *first = nullptr;
     static inline KCmdItem *tail = nullptr;

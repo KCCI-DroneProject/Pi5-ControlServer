@@ -41,9 +41,9 @@ void KConsole::Update()
     OnInput(std::string_view(buffer.data(), static_cast<std::size_t>(size)));
 }
 
-void KConsole::OnInput(const std::string_view input)
+void KConsole::OnInput(const std::string_view inInput)
 {
-    for (const char character : input)
+    for (const char character : inInput)
     {
         if (character != '\n')
         {

@@ -15,7 +15,7 @@ public:
 
     // 드론 쪽을 열지 못하면 false다. 대시보드는 열지 못해도 계속한다.
     [[nodiscard]] bool Open();
-    [[nodiscard]] bool SetDroneConfig(const KServerConfig &newConfig);
+    [[nodiscard]] bool SetDroneConfig(const KServerConfig &inNewConfig);
 
     // 지금 열려 있는 설정. SetDroneConfig와 겹치지 않게 KCmd가 하나씩 실행하는 명령에서만 부른다.
     [[nodiscard]] const KServerConfig &GetDroneConfig() const { return drone.config; }
@@ -25,20 +25,20 @@ private:
     K_DECLARE_SINGLETON(KNetworkManager);
 
     // 결과와 실패한 원인은 로그로 남긴다.
-    [[nodiscard]] bool OpenServer(KServerContext &server);
-    void CloseServer(KServerContext &server);
+    [[nodiscard]] bool OpenServer(KServerContext &inOutServer);
+    void CloseServer(KServerContext &inOutServer);
     void RunDrone(const std::stop_token stopToken);
     void RunWeb(const std::stop_token stopToken);
 
-    void OnConnect(KServerContext &server);
-    void OnReceiveUDP(const KServerContext &server);
+    void OnConnect(KServerContext &inOutServer);
+    void OnReceiveUDP(const KServerContext &inServer);
 
-    [[nodiscard]] bool OnDroneReady(KConnection &connection);
-    [[nodiscard]] bool ProcessStream(KConnection &connection);
-    [[nodiscard]] bool OnWebReady(const KServerContext &server, KConnection &connection);
-    [[nodiscard]] static bool SendResponse(const KServerContext &server, KConnection &connection);
+    [[nodiscard]] bool OnDroneReady(KConnection &inOutConnection);
+    [[nodiscard]] bool ProcessStream(KConnection &inOutConnection);
+    [[nodiscard]] bool OnWebReady(const KServerContext &inServer, KConnection &inOutConnection);
+    [[nodiscard]] static bool SendResponse(const KServerContext &inServer, KConnection &inOutConnection);
 
-    void AddDroneData(const std::size_t size, const std::string &sender);
+    void AddDroneData(const std::size_t size, const std::string &inSender);
 
     // 드론 스레드가 쓰고 웹 스레드가 읽으므로 mutex를 잡고 쓴다.
     std::mutex mutex;
