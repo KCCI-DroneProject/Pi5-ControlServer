@@ -15,7 +15,6 @@ enum class KProtocol
     return protocol == KProtocol::TCP ? "TCP" : "UDP";
 }
 
-// 값은 모두 config.yaml에서 읽는다. 멤버 이름이 곧 config.yaml의 키다.
 struct KServerConfig final
 {
     std::string name; // 로그와 콘솔에 보이는 이름
@@ -46,7 +45,6 @@ struct KWebConfig final
     std::chrono::seconds clientTimeout{0};
     // 요청 하나의 최대 크기. 넘으면 끊는다.
     std::size_t maxRequestBytes = 0;
-    // OTA 화면이 버전 목록을 읽을 Pi5-FileServer 주소.
     std::string fileServer;
 };
 
@@ -57,14 +55,11 @@ struct KSessionConfig final
     std::chrono::seconds aliveTime{0};
     // 끊긴 상대도 한동안 보이도록 이 시간이 지난 뒤에 목록에서 뺀다.
     std::chrono::seconds keepTime{0};
-    // UDP는 보낸 쪽 주소를 속일 수 있어 목록이 끝없이 늘지 않게 막는다.
     std::size_t maxSessions = 0;
 };
 
-// 로그 설정. config.yaml의 log 항목이다.
 struct KLogConfig final
 {
-    // 이보다 낮은 레벨은 화면과 파일 모두에 남기지 않는다.
     spdlog::level::level_enum level = spdlog::level::info;
 };
 } // namespace KDrone
