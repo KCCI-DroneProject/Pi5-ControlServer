@@ -1,24 +1,12 @@
 #pragma once
 
 #include "KDroneServer.h"
+#include "KNetworkType.h"
 #include "KSingleton.h"
 #include "KWebServer.h"
 
 namespace KDrone
 {
-enum class KClientType
-{
-    DRONE,
-    WEB,
-};
-
-struct KClientInfo final
-{
-    KClientType type = KClientType::DRONE;
-    std::string address;
-    std::chrono::steady_clock::time_point lastReceived;
-};
-
 // 드론 서버와 웹 서버를 켜고 끄고, 누가 언제 왔는지 한곳에 모은다. 서버는 각자 자기 스레드에서 돈다.
 class KNetworkManager final : public KSingleton<KNetworkManager>
 {
