@@ -1,5 +1,6 @@
 #include "KApp.h"
 
+#include "KConsole.h"
 #include "KDataManager.h"
 #include "KDroneServer.h"
 #include "KLogger.h"
@@ -7,8 +8,6 @@
 
 namespace KDrone
 {
-constexpr std::chrono::milliseconds UPDATE_PERIOD{10};
-
 KApp::~KApp()
 {
     Deinit();
@@ -48,7 +47,6 @@ void KApp::Deinit()
         return;
     }
 
-    console.Stop();
     // 웹서버가 드론 서버의 상태를 읽으므로 먼저 닫는다.
     KWebServer::GetInstance().Deinit();
     KDroneServer::GetInstance().Deinit();
@@ -74,16 +72,10 @@ bool KApp::Run()
         KLOG_WARN("대시보드 없이 계속합니다.");
     }
 
-    console.Start();
-
-    std::chrono::steady_clock::time_point nextUpdate = std::chrono::steady_clock::now();
+    KConsole console;
     while (!stopRequested)
     {
-        Update();
-
-        // 처리 시간과 무관하게 일정 주기를 유지하도록 절대 시각 기준으로 대기한다.
-        nextUpdate += UPDATE_PERIOD;
-        std::this_thread::sleep_until(nextUpdate);
+        console.Update();
     }
     return true;
 }
@@ -91,10 +83,5 @@ bool KApp::Run()
 void KApp::Stop()
 {
     stopRequested = true;
-}
-
-void KApp::Update()
-{
-    // TODO: 주기 처리 로직.
 }
 } // namespace KDrone

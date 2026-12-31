@@ -12,12 +12,14 @@ public:
     KConsole(KConsole &&) = delete;
     KConsole &operator=(KConsole &&) = delete;
 
-    void Start();
-    void Stop();
+    // 입력을 잠깐 기다렸다가 들어온 만큼 처리한다. 입력이 끊긴 뒤에는 기다리기만 한다.
+    void Update();
 
 private:
-    void Run(const std::stop_token stopToken);
+    void OnInput(const std::string_view input);
 
-    std::jthread thread;
+    int inputFd = STDIN_FILENO;
+    std::string line;
+    bool isTooLong = false;
 };
 } // namespace KDrone
