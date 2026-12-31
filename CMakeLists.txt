@@ -26,7 +26,7 @@ set(KDRONE_INCLUDE_DIRS
     K-Drone/App/Inc
     K-Drone/Managers/Inc
     K-Drone/Net/Inc
-    K-Drone/System/Inc
+    K-Drone/Common/Inc
     K-Drone/Utils/Inc
 )
 

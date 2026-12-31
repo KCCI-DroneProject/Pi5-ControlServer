@@ -7,7 +7,7 @@ add_executable(ClientTest
 
 target_include_directories(ClientTest PRIVATE
     ${PROJECT_SOURCE_DIR}/K-Drone/Net/Inc
-    ${PROJECT_SOURCE_DIR}/K-Drone/System/Inc
+    ${PROJECT_SOURCE_DIR}/K-Drone/Common/Inc
     ${PROJECT_SOURCE_DIR}/K-Drone/Utils/Inc
 )
 
