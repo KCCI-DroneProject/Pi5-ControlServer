@@ -1,20 +1,13 @@
 #include "KConfig.h"
 
+#include "KDefine.h"
 #include "KLogger.h"
-#include "KNetworkUtil.h"
 #include "KPath.h"
 
 #include <yaml-cpp/yaml.h>
 
 namespace KDrone
 {
-constexpr int MAX_PORT = 65535;
-constexpr int MAX_CLIENTS = 256;
-constexpr int MAX_SECONDS = 3600;
-constexpr int MAX_REQUEST_BYTES = 65536;
-constexpr int MAX_SESSIONS = 4096;
-constexpr int MAX_KEEPALIVE_COUNT = 100;
-
 // 아래 함수들은 항목이 없거나 값이 잘못되면 줄 번호가 담긴 YAML::Exception을 던진다.
 
 static YAML::Node FindValue(const YAML::Node &node, const char *const key)
@@ -82,64 +75,26 @@ static void ReadValue(const YAML::Node &node, const char *const key, T &value, c
     value = T(number);
 }
 
-// 멤버 이름을 YAML 키로도 쓴다. 이름을 문자열로 바꾸는 일은 함수로 할 수 없어 매크로를 쓴다.
-// 멤버의 타입에 맞는 ReadValue가 골라지고, 뒤의 인자는 그대로 넘어간다.
-#define K_READ(node, config, key, ...) ReadValue(node, #key, (config).key __VA_OPT__(, ) __VA_ARGS__)
+template <typename T>
+concept KHasFields = requires(T &config) { config.VisitFields([](const char *, auto &&...) {}); };
 
-// 브라우저가 그대로 접속하고 JSON에도 들어가므로 주소에 쓰는 글자만 받는다.
-static bool IsHttpAddress(const std::string &address)
+// 구조체에 K_CONFIG_FIELDS로 적은 멤버를 차례로 읽는다.
+template <KHasFields T> 
+static void ReadConfig(const YAML::Node &node, T &config)
 {
-    constexpr std::string_view PREFIX = "http://";
-    constexpr std::string_view HOST_CHARACTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-:";
-    if (!address.starts_with(PREFIX))
-    {
-        return false;
-    }
-
-    const std::string_view host = std::string_view(address).substr(PREFIX.size());
-    return !host.empty() && host.find_first_not_of(HOST_CHARACTERS) == std::string_view::npos;
-}
-
-static void ReadServerConfig(const YAML::Node &node, KServerConfig &config)
-{
-    K_READ(node, config, name);
-    K_READ(node, config, protocol);
-    K_READ(node, config, address, KNetworkUtil::IsIpAddress, "127.0.0.1");
-    K_READ(node, config, port, MAX_PORT);
-}
-
-static void ReadDroneConfig(const YAML::Node &node, KDroneConfig &config)
-{
-    ReadServerConfig(node, config.server);
-    K_READ(node, config, maxClients, MAX_CLIENTS);
-    K_READ(node, config, keepaliveIdle, MAX_SECONDS);
-    K_READ(node, config, keepaliveInterval, MAX_SECONDS);
-    K_READ(node, config, keepaliveCount, MAX_KEEPALIVE_COUNT);
-}
-
-static void ReadWebConfig(const YAML::Node &node, KWebConfig &config)
-{
-    ReadServerConfig(node, config.server);
-    if (config.server.protocol != KProtocol::TCP)
-    {
-        throw YAML::Exception(node["protocol"].Mark(), "web은 HTTP라 tcp만 쓸 수 있습니다");
-    }
-    K_READ(node, config, maxClients, MAX_CLIENTS);
-    K_READ(node, config, clientTimeout, MAX_SECONDS);
-    K_READ(node, config, maxRequestBytes, MAX_REQUEST_BYTES);
-    K_READ(node, config, fileServer, IsHttpAddress, "http://10.10.16.76:8082");
-}
-
-static void ReadSessionConfig(const YAML::Node &node, KSessionConfig &config)
-{
-    K_READ(node, config, aliveTime, MAX_SECONDS);
-    K_READ(node, config, keepTime, MAX_SECONDS);
-    K_READ(node, config, maxSessions, MAX_SESSIONS);
-}
-
-static void ReadLogConfig(const YAML::Node &node, KLogConfig &config)
-{
-    K_READ(node, config, level);
+    config.VisitFields(
+        [&node]<typename TValue, typename... TRules>(const char *const key, TValue &value, const TRules &...rules)
+        {
+            if constexpr (KHasFields<TValue>)
+            {
+                // KServerConfig는 YAML에서 한 단계 들어가지 않고 같은 항목 안에 적는다.
+                ReadConfig(node, value);
+            }
+            else
+            {
+                ReadValue(node, key, value, rules...);
+            }
+        });
 }
 
 bool KConfig::Init()
@@ -148,10 +103,15 @@ bool KConfig::Init()
     try
     {
         const YAML::Node root = YAML::LoadFile(path);
-        ReadDroneConfig(FindValue(root, "drone"), droneConfig);
-        ReadWebConfig(FindValue(root, "web"), webConfig);
-        ReadSessionConfig(FindValue(root, "session"), sessionConfig);
-        ReadLogConfig(FindValue(root, "log"), logConfig);
+        ReadConfig(FindValue(root, K_CONFIG_DRONE_KEY), droneConfig);
+        ReadConfig(FindValue(root, K_CONFIG_WEB_KEY), webConfig);
+        ReadConfig(FindValue(root, K_CONFIG_SESSION_KEY), sessionConfig);
+        ReadConfig(FindValue(root, K_CONFIG_LOG_KEY), logConfig);
+
+        if (webConfig.server.protocol != KProtocol::TCP)
+        {
+            throw YAML::Exception(root[K_CONFIG_WEB_KEY]["protocol"].Mark(), "web은 HTTP라 tcp만 쓸 수 있습니다");
+        }
     }
     catch (const std::exception &error)
     {

@@ -29,6 +29,13 @@ constexpr const char *K_LOG_FILE_PATH = "logs/KDrone.log";
 constexpr const char *K_CONFIG_FILE_PATH = "config.yaml";
 constexpr const char *K_WEB_PAGE_FILE_PATH = "Web/index.html";
 
+/* Config */
+// config.yaml의 맨 바깥 항목 이름.
+constexpr const char *K_CONFIG_DRONE_KEY = "drone";
+constexpr const char *K_CONFIG_WEB_KEY = "web";
+constexpr const char *K_CONFIG_SESSION_KEY = "session";
+constexpr const char *K_CONFIG_LOG_KEY = "log";
+
 /* Log */
 constexpr std::size_t K_LOG_MAX_FILE_BYTES = 5 * 1024 * 1024;
 

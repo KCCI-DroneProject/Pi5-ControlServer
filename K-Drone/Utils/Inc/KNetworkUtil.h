@@ -8,11 +8,9 @@ class KNetworkUtil final
 public:
     KNetworkUtil() = delete;
 
-    // 글자를 소켓 함수용 주소로 바꾼다. "127.0.0.1" 같은 IPv4 주소만 받는다. 형식이 틀리면 false이고 errno는 EINVAL이다.
     [[nodiscard]] static bool ParseAddress(const std::string &ip, const std::uint16_t port, sockaddr_in &parsed);
-    // "127.0.0.1" 같은 IPv4 주소면 true다.
     [[nodiscard]] static bool IsIpAddress(const std::string &ip);
-    // 1~65535만 받는다. 형식이 틀리면 false다.
+    [[nodiscard]] static bool IsHttpAddress(const std::string &address);
     [[nodiscard]] static bool ParsePort(const std::string_view text, std::uint16_t &port);
     // "127.0.0.1:9000" 형식
     [[nodiscard]] static std::string AddressToString(const sockaddr_in &address);

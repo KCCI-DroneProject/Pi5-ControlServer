@@ -22,6 +22,19 @@ bool KNetworkUtil::IsIpAddress(const std::string &ip)
     return isValid;
 }
 
+bool KNetworkUtil::IsHttpAddress(const std::string &address)
+{
+    constexpr std::string_view PREFIX = "http://";
+    constexpr std::string_view HOST_CHARACTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-:";
+    if (!address.starts_with(PREFIX))
+    {
+        return false;
+    }
+
+    const std::string_view host = std::string_view(address).substr(PREFIX.size());
+    return !host.empty() && host.find_first_not_of(HOST_CHARACTERS) == std::string_view::npos;
+}
+
 bool KNetworkUtil::ParsePort(const std::string_view text, std::uint16_t &port)
 {
     const char *const end = text.data() + text.size();
