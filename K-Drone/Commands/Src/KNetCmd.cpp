@@ -1,11 +1,12 @@
 #include "KCmd.h"
 #include "KNetworkManager.h"
 #include "KNetworkUtil.h"
+#include "KSessionManager.h"
 
 namespace KDrone
 {
 // 이 시간 동안 받은 데이터가 없으면 끊긴 것으로 본다.
-constexpr std::chrono::seconds CLIENT_ALIVE_TIME{3};
+constexpr std::chrono::seconds SESSION_ALIVE_TIME{3};
 
 static KCmdItem netGroup("net", "서버 주소, 포트, 프로토콜 설정, 접속자");
 
@@ -27,18 +28,18 @@ K_RELEASE_COMMAND(net, status, "", "서버 설정 보기")
 
 K_RELEASE_COMMAND(net, clients, "", "최근 1분 안에 데이터를 보낸 드론과 브라우저 보기")
 {
-    const std::vector<KClientInfo> clients = KNetworkManager::GetInstance().GetClients();
-    if (clients.empty())
+    const std::vector<KSession> sessions = KSessionManager::GetInstance().GetSessions();
+    if (sessions.empty())
     {
         KCmd::Printf("접속자가 없습니다.\n");
     }
 
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    for (const KClientInfo &client : clients)
+    for (const KSession &session : sessions)
     {
-        const std::chrono::duration<double> elapsed = now - client.lastReceived;
-        KCmd::Printf("%s %s: %s (%.1f초 전)\n", client.type == KClientType::DRONE ? "드론" : "웹",
-                     client.address.c_str(), elapsed < CLIENT_ALIVE_TIME ? "연결됨" : "끊김", elapsed.count());
+        const std::chrono::duration<double> elapsed = now - session.lastReceived;
+        KCmd::Printf("%s %s: %s (%.1f초 전)\n", session.type == KSessionType::DRONE ? "드론" : "웹",
+                     session.address.c_str(), elapsed < SESSION_ALIVE_TIME ? "연결됨" : "끊김", elapsed.count());
     }
     return true;
 }

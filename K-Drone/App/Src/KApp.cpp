@@ -3,6 +3,7 @@
 #include "KConfig.h"
 #include "KConsole.h"
 #include "KNetworkManager.h"
+#include "KSessionManager.h"
 
 namespace KDrone
 {
@@ -24,6 +25,12 @@ bool KApp::Init()
         return false;
     }
 
+    // 네트워크 스레드가 접속자를 등록하므로 먼저 준비한다.
+    if (!KSessionManager::GetInstance().Init())
+    {
+        return false;
+    }
+
     if (!KNetworkManager::GetInstance().Init())
     {
         return false;
@@ -41,6 +48,7 @@ void KApp::Deinit()
     }
 
     KNetworkManager::GetInstance().Deinit();
+    KSessionManager::GetInstance().Deinit();
     KConfig::GetInstance().Deinit();
 
     initialized = false;

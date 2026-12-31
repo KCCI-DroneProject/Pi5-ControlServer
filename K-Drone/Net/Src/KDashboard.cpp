@@ -1,6 +1,5 @@
 #include "KDashboard.h"
 
-#include "KConfig.h"
 #include "KDefine.h"
 #include "KHttp.h"
 #include "KLogger.h"
@@ -30,7 +29,7 @@ static std::string MakePageResponse()
     return response;
 }
 
-static std::string MakeStatusJson(const KDroneStatus &status)
+static std::string MakeStatusJson(const KDroneStatus &status, const std::string &fileServer)
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     const std::chrono::milliseconds uptime = std::chrono::duration_cast<std::chrono::milliseconds>(now - startTime);
@@ -47,11 +46,12 @@ static std::string MakeStatusJson(const KDroneStatus &status)
     const std::string json = std::format(
         R"({{"version":"{}","uptimeMs":{},"protocol":"{}","address":"{}","packets":{},"bytes":{},"lastPacket":{},"fileServer":"{}"}})",
         K_CONTROL_SERVER_VERSION, uptime.count(), GetProtocolName(status.protocol), status.openAddress,
-        status.packetCount, status.byteCount, lastPacket, KConfig::GetInstance().GetWebConfig().fileServer);
+        status.packetCount, status.byteCount, lastPacket, fileServer);
     return json;
 }
 
-std::string KDashboard::MakeResponse(const std::string_view request, const KDroneStatus &status)
+std::string KDashboard::MakeResponse(const std::string_view request, const KDroneStatus &status,
+                                     const std::string &fileServer)
 {
     std::string_view method;
     std::string_view path;
@@ -66,7 +66,7 @@ std::string KDashboard::MakeResponse(const std::string_view request, const KDron
     }
     else if (path == "/api/status")
     {
-        response = KHttp::FormatResponse("200 OK", "application/json", MakeStatusJson(status));
+        response = KHttp::FormatResponse("200 OK", "application/json", MakeStatusJson(status, fileServer));
     }
     else if (path == "/")
     {

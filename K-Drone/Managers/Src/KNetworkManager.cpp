@@ -5,6 +5,7 @@
 #include "KHttp.h"
 #include "KLogger.h"
 #include "KNetworkUtil.h"
+#include "KSessionManager.h"
 
 namespace KDrone
 {
@@ -19,11 +20,6 @@ constexpr std::size_t MAX_DATAGRAM_BYTES = 65507;
 constexpr std::size_t DRONE_BUFFER_BYTES = 65536;
 constexpr std::size_t WEB_BUFFER_BYTES = 1024;
 constexpr std::size_t MAX_REQUEST_BYTES = 8192;
-
-// 끊긴 상대도 한동안 보이도록 이 시간이 지난 뒤에 목록에서 뺀다.
-constexpr std::chrono::minutes CLIENT_KEEP_TIME{1};
-// UDP는 보낸 쪽 주소를 속일 수 있어 목록이 끝없이 늘지 않게 막는다.
-constexpr std::size_t MAX_CLIENT_INFOS = 256;
 
 // 상대의 전원이 꺼지는 등 끊겼다는 신호 없이 사라진 연결을 운영체제가 찾아 끊게 한다.
 static bool SetKeepalive(const int socketFd)
@@ -83,21 +79,6 @@ bool KNetworkManager::SetDroneConfig(const KServerConfig &newConfig)
     return false;
 }
 
-std::vector<KClientInfo> KNetworkManager::GetClients()
-{
-    std::vector<KClientInfo> infos;
-    {
-        std::scoped_lock lock(mutex);
-        RemoveOldClients();
-        for (const auto &[address, info] : clients)
-        {
-            infos.push_back(info);
-        }
-    }
-    std::ranges::sort(infos, {}, [](const KClientInfo &info) { return std::tie(info.type, info.address); });
-    return infos;
-}
-
 bool KNetworkManager::OpenChannel(KChannel &channel)
 {
     const KServerConfig &config = channel.config;
@@ -110,7 +91,7 @@ bool KNetworkManager::OpenChannel(KChannel &channel)
         return false;
     }
 
-    if (channel.type == KClientType::DRONE)
+    if (channel.type == KSessionType::DRONE)
     {
         std::scoped_lock lock(mutex);
         droneStatus.protocol = config.protocol;
@@ -130,7 +111,7 @@ void KNetworkManager::CloseChannel(KChannel &channel)
     channel.connections.clear();
     channel.socket = KSocket();
 
-    if (channel.type == KClientType::DRONE)
+    if (channel.type == KSessionType::DRONE)
     {
         std::scoped_lock lock(mutex);
         droneStatus.openAddress.clear();
@@ -156,7 +137,7 @@ void KNetworkManager::Run(KChannel &channel, const std::stop_token stopToken)
             {
                 KConnection &connection = channel.connections.at(socketFd);
                 const bool isConnected =
-                    channel.type == KClientType::DRONE ? OnDroneReady(connection) : OnWebReady(channel, connection);
+                    channel.type == KSessionType::DRONE ? OnDroneReady(connection) : OnWebReady(channel, connection);
                 if (!isConnected)
                 {
                     channel.connections.erase(socketFd);
@@ -172,7 +153,7 @@ void KNetworkManager::Run(KChannel &channel, const std::stop_token stopToken)
             }
         }
 
-        if (channel.type == KClientType::WEB)
+        if (channel.type == KSessionType::WEB)
         {
             // 시간 안에 요청을 끝내지 않은 연결을 끊는다.
             const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
@@ -199,7 +180,7 @@ void KNetworkManager::OnConnect(KChannel &channel)
     }
 
     // 브라우저는 요청마다 새로 접속하므로 접속 로그는 드론만 남긴다.
-    const bool isDrone = channel.type == KClientType::DRONE;
+    const bool isDrone = channel.type == KSessionType::DRONE;
     const std::string address = accepted.GetPeerAddress();
     const std::size_t maxClients = isDrone ? KConfig::GetInstance().GetDroneConfig().maxClients
                                            : KConfig::GetInstance().GetWebConfig().maxClients;
@@ -285,7 +266,7 @@ bool KNetworkManager::OnWebReady(const KChannel &channel, KConnection &connectio
 
     // 브라우저는 요청마다 포트가 바뀌므로 IP로만 구분한다.
     const std::string address = connection.socket.GetPeerAddress();
-    AddClient(KClientType::WEB, address.substr(0, address.find(':')));
+    KSessionManager::GetInstance().Update(KSessionType::WEB, address.substr(0, address.find(':')));
 
     connection.received.append(buffer.data(), static_cast<std::size_t>(size));
     if (connection.received.size() > MAX_REQUEST_BYTES)
@@ -303,7 +284,8 @@ bool KNetworkManager::OnWebReady(const KChannel &channel, KConnection &connectio
         std::scoped_lock lock(mutex);
         status = droneStatus;
     }
-    connection.sending = KDashboard::MakeResponse(connection.received, status);
+    const std::string &fileServer = KConfig::GetInstance().GetWebConfig().fileServer;
+    connection.sending = KDashboard::MakeResponse(connection.received, status, fileServer);
     const bool isConnected = SendResponse(channel, connection);
     return isConnected;
 }
@@ -339,33 +321,9 @@ void KNetworkManager::AddDroneData(const std::size_t size, const std::string &se
         droneStatus.lastSender = sender;
         droneStatus.lastReceived = std::chrono::steady_clock::now();
     }
-    AddClient(KClientType::DRONE, sender);
+    KSessionManager::GetInstance().Update(KSessionType::DRONE, sender);
 
     // TODO: 패킷 헤더를 해석해 종류별로 처리. 지금은 크기와 보낸 쪽만 남기고, TCP는 한 번에 읽은 만큼을 하나로 센다.
     KLOG_DEBUG("%zu바이트를 받았습니다. (%s)", size, sender.c_str());
-}
-
-void KNetworkManager::AddClient(const KClientType type, const std::string &address)
-{
-    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    std::scoped_lock lock(mutex);
-    const auto found = clients.find(address);
-    if (found != clients.end())
-    {
-        found->second.lastReceived = now;
-        return;
-    }
-
-    RemoveOldClients();
-    if (clients.size() < MAX_CLIENT_INFOS)
-    {
-        clients[address] = {type, address, now};
-    }
-}
-
-void KNetworkManager::RemoveOldClients()
-{
-    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    std::erase_if(clients, [now](const auto &item) { return now - item.second.lastReceived >= CLIENT_KEEP_TIME; });
 }
 } // namespace KDrone

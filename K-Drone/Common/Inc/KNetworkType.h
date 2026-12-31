@@ -4,18 +4,10 @@
 
 namespace KDrone
 {
-enum class KClientType
+enum class KSessionType
 {
     DRONE,
     WEB,
-};
-
-// 서버에 데이터를 보낸 상대 하나.
-struct KClientInfo final
-{
-    KClientType type = KClientType::DRONE;
-    std::string address;
-    std::chrono::steady_clock::time_point lastReceived;
 };
 
 // 드론 쪽에서 지금까지 받은 양과 마지막으로 보낸 상대.

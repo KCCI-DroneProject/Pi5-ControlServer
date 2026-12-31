@@ -7,8 +7,8 @@
 
 namespace KDrone
 {
-// 드론과 브라우저의 통신을 모두 맡는다. 드론과 웹은 각자 자기 스레드에서 돌고, 누가 언제 왔는지는 한곳에 모은다.
-// 받은 데이터의 형식은 여기서 다루지 않는다. (웹은 KHttp와 KDashboard)
+// 드론과 브라우저의 통신을 모두 맡는다. 드론과 웹은 각자 자기 스레드에서 돈다.
+// 누가 살아 있는지는 KSessionManager에, 받은 데이터의 형식은 KHttp와 KDashboard에 맡긴다.
 class KNetworkManager final : public KSingleton<KNetworkManager>
 {
 public:
@@ -24,9 +24,6 @@ public:
     // 지금 열려 있는 설정. 설정을 바꾸는 메인 스레드에서만 부른다.
     [[nodiscard]] const KServerConfig &GetDroneConfig() const { return drone.config; }
     [[nodiscard]] const KServerConfig &GetWebConfig() const { return web.config; }
-
-    // 최근 1분 안에 데이터를 보낸 상대. 어느 스레드에서 불러도 된다.
-    [[nodiscard]] std::vector<KClientInfo> GetClients();
 
 private:
     K_DECLARE_SINGLETON(KNetworkManager);
@@ -44,9 +41,9 @@ private:
     // 드론이나 웹 한쪽이 쓰는 것. 도는 동안 config를 뺀 나머지는 자기 스레드만 건드린다.
     struct KChannel final
     {
-        explicit KChannel(const KClientType _type) : type(_type) {}
+        explicit KChannel(const KSessionType _type) : type(_type) {}
 
-        const KClientType type;
+        const KSessionType type;
         KServerConfig config;
         KEpoll epoll;
         KSocket socket;
@@ -67,16 +64,13 @@ private:
     [[nodiscard]] static bool SendResponse(const KChannel &channel, KConnection &connection);
 
     void AddDroneData(const std::size_t size, const std::string &sender);
-    void AddClient(const KClientType type, const std::string &address);
-    void RemoveOldClients();
 
-    // 두 스레드와 콘솔이 함께 쓰는 값. mutex를 잡고 쓴다.
+    // 드론 스레드가 쓰고 웹 스레드가 읽으므로 mutex를 잡고 쓴다.
     std::mutex mutex;
-    std::unordered_map<std::string, KClientInfo> clients; // 키는 주소
     KDroneStatus droneStatus;
 
     // 스레드가 위의 값을 쓰므로 먼저 없어지도록 뒤에 둔다.
-    KChannel drone{KClientType::DRONE};
-    KChannel web{KClientType::WEB};
+    KChannel drone{KSessionType::DRONE};
+    KChannel web{KSessionType::WEB};
 };
 } // namespace KDrone
