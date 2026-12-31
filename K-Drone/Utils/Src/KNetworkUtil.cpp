@@ -53,6 +53,12 @@ std::string KNetworkUtil::AddressToString(const sockaddr_in &inAddress)
     return result;
 }
 
+std::span<const std::uint8_t> KNetworkUtil::ToBytes(const std::string_view inData)
+{
+    const std::span<const std::uint8_t> bytes(reinterpret_cast<const std::uint8_t *>(inData.data()), inData.size());
+    return bytes;
+}
+
 bool KNetworkUtil::SetSocketOption(const int socketFd, const int level, const int name, const int value)
 {
     const int result = setsockopt(socketFd, level, name, &value, sizeof(value));

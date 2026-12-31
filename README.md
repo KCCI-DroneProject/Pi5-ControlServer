@@ -59,7 +59,7 @@ git submodule update --remote External/Common-NetworkLib
 - `net set`으로 바꾼 설정은 저장되지 않고, 재시작하면 `config.yaml`의 값으로 돌아간다.
 - `0.0.0.0`은 다른 기기에서도 접속된다. `127.0.0.1`로 바꾸면 같은 기기에서만 접속되고, Docker에서는 밖에서 접속할 수 없다.
 - 드론 서버는 Pi5로 온 하트비트(`K_NFY_HEART_BEAT`)와 영상 조각(`K_NFY_SEND_FRAME`)을 해석해 DEBUG 로그로 남긴다. 영상은 아직 합치지 않고, 잘못된 패킷과 모르는 메시지는 버린다. TCP에서 패킷이 아닌 데이터를 보내면 연결을 끊는다.
-- 메시지를 추가하려면 `KPacketHandler::ProcessPacket`의 `switch`에 메시지 ID를 넣는다.
+- 메시지를 추가하려면 `KPacketHandler.cpp`에 처리 함수를 만들고 `handlers`에 메시지 ID와 함께 넣는다.
 
 ## 대시보드
 
